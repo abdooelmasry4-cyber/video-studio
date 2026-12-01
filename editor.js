@@ -58,12 +58,51 @@ window.openProject = async function(name, html, restore){
     try { const blob = await blobFromB64(mm[3].trim(), mm[2]); media[mm[1]] = {blob}; } catch (e) {}
   }
   const clean = html.replace(CUTRE, '').replace(MEDRE, '').replace(RTRE, '');
+  const oldThumb = /id="thumb-b64"/.test(html);
   P = {name: name.replace(/\.html?$/i, ''), html: clean, ed, cut: restore ? restore.cut : cd, media, colors: restore ? restore.colors || {} : {}, basePeaks: null, blank: /const DUR = 0\.1;\nfunction render\(t\)\{\}/.test(clean)};
   if (restore && restore.ed) P.ed = restore.ed;
   for (const [id, mm] of Object.entries(P.media)) { mm.url = URL.createObjectURL(mm.blob); Object.assign(mm, (P.cut && P.cut.media && P.cut.media[id]) || {}); }
   SEL = null; UNDO = []; REDO = []; T = 0;
   $('edEmpty').hidden = true; $('edApp').hidden = false; $('pName').value = P.name; $('pvLd').hidden = false;
-  go('edit'); loadPreview(); drawMediaGrid(); drawSfxList();
+  P.oldThumb = oldThumb;
+  go('edit'); loadPreview(); drawMediaGrid(); drawSfxList(); drawCover();
+};
+
+/* ============ cover (first frame + MP4 thumbnail) ============ */
+async function coverJpg(file){
+  const url = URL.createObjectURL(file), img = new Image(); img.src = url; await img.decode();
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const s = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
+  x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); URL.revokeObjectURL(url);
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', .9));
+}
+function drawCover(){
+  const box = $('covBox'); if (!box || !P) return; box.innerHTML = '';
+  const id = cut() && cut().cover, m = id && P.media[id];
+  if (m) {
+    const im = document.createElement('img'); im.src = m.url; im.style.cssText = 'width:100%;max-width:180px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;display:block;margin:0 auto 8px';
+    const rm = document.createElement('button'); rm.className = 'btn ghost sm'; rm.type = 'button'; rm.textContent = '✕ شيل الكافر';
+    rm.onclick = () => { snapUndo(); delete cut().cover; post().setData(clone(P.cut)); drawCover(); changed(); render(); };
+    const go0 = document.createElement('button'); go0.className = 'btn ghost sm'; go0.type = 'button'; go0.textContent = '👁 شوفه في المعاينة'; go0.style.marginInlineStart = '6px';
+    go0.onclick = () => { stop(); T = 0; render(); };
+    box.append(im, rm, go0);
+  } else {
+    const p = document.createElement('p'); p.className = 'hint';
+    p.textContent = P.oldThumb ? 'الملف فيه كافر قديم جوّاه — لو اخترت صورة جديدة هتحل مكانه.' : 'مفيش كافر لسه.';
+    box.appendChild(p);
+  }
+}
+$('coverIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !P) return;
+  try {
+    const blob = await coverJpg(f), id = uid('cov'), url = URL.createObjectURL(blob);
+    snapUndo();
+    P.media[id] = {blob, kind: 'image', name: 'cover.jpg', mime: 'image/jpeg', url, w: 1080, h: 1920, cover: true};
+    P.cut.media[id] = {kind: 'image', name: 'cover.jpg', mime: 'image/jpeg', w: 1080, h: 1920};
+    P.cut.cover = id;
+    post().setMedia(id, url); post().setData(clone(P.cut));
+    drawCover(); changed(); stop(); T = 0; render(); toast('✓ الكافر اتحط — هيظهر أول فريم وصورة مصغرة للفيديو');
+  } catch (er) { toast('الصورة ما اتقرتش: ' + er.message, true); }
 };
 function newProject(){ openProject('مشروع_جديد', BLANK); setTimeout(() => $('mediaIn').click(), 400); }
 $('newProj').onclick = newProject; $('newProj2').onclick = newProject;
@@ -148,7 +187,7 @@ async function prepMediaMeta(){
 async function loadPeaks(id){ const m = P.media[id]; if (!m || m.kind === 'image' || m.peaks) return; try { const r = await post().bufPeaks(id, 2000); if (r) { m.peaks = r.p; drawTL(); } } catch (e) {} }
 function drawMediaGrid(){
   const g = $('mGrid'); if (!P) return;
-  const list = Object.entries(P.media).filter(([, m]) => !m.sfx);
+  const list = Object.entries(P.media).filter(([id, m]) => !m.sfx && !id.startsWith('cov'));
   g.innerHTML = list.length ? '' : '<p class="hint" style="grid-column:1/-1">لسه مفيش ميديا. استورد فيديوهات أو صور أو صوت.</p>';
   for (const [id, m] of list) {
     const d = document.createElement('div'); d.className = 'mi';
@@ -542,7 +581,7 @@ document.addEventListener('keydown', e => {
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.pane').forEach(x => x.classList.toggle('on', x.dataset.p === b.dataset.t));
-  if (b.dataset.t === 'adjust') drawAdjust(); if (b.dataset.t === 'filters') drawFilters(); if (b.dataset.t === 'tr') drawTrs();
+  if (b.dataset.t === 'adjust') drawAdjust(); if (b.dataset.t === 'filters') drawFilters(); if (b.dataset.t === 'tr') drawTrs(); if (b.dataset.t === 'cover') drawCover();
 });
 const gradeTarget = () => { const it = SEL && SEL.k === 'main' ? selItem() : null; return it ? {o: it, lbl: 'الكليب المختار بس'} : {o: cut(), lbl: 'الفيديو كله (اختار كليب علشان تضبطه لوحده)'}; };
 function slider(lbl, val, min, max, step, on, fmtv){
@@ -715,7 +754,7 @@ function buildColors(){
 async function blobB64(b){ const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
 async function bake(){
   if (!POSTJS) POSTJS = await (await fetch('post.js?v=' + Date.now())).text();
-  const used = new Set(); for (const c of cut().main) if (c.src.startsWith('m:')) used.add(c.src.slice(2)); for (const o of cut().ov) if (o.mid) used.add(o.mid); for (const a of cut().au) if (!a.mid.startsWith('lib:')) used.add(a.mid);
+  const used = new Set(); for (const c of cut().main) if (c.src.startsWith('m:')) used.add(c.src.slice(2)); for (const o of cut().ov) if (o.mid) used.add(o.mid); for (const a of cut().au) if (!a.mid.startsWith('lib:')) used.add(a.mid); if (cut().cover && P.media[cut().cover]) used.add(cut().cover);
   const cd = clone(P.cut); cd.media = {}; for (const id of used) cd.media[id] = P.cut.media[id];
   let h = P.html;
   if (P.ed) h = h.replace(EDRE, (x, a, b, c) => a + JSON.stringify(P.ed).replace(/</g, '\\u003c') + c);
@@ -723,6 +762,10 @@ async function bake(){
   if (cols.length) { const css = '<style id="baked">:root,#reel{' + cols.map(([k, v]) => `${k}:${v}`).join(';') + '}</style>'; h = /<style id="baked">[\s\S]*?<\/style>/.test(h) ? h.replace(/<style id="baked">[\s\S]*?<\/style>/, css) : h.replace('</head>', css + '</head>'); }
   let inj = '<script type="application/json" id="cut-data">' + JSON.stringify(cd).replace(/</g, '\\u003c') + '</script>\n';
   for (const id of used) { const m = P.media[id]; if (!m) continue; inj += `<script type="text/plain" class="post-media" data-id="${id}" data-mime="${m.blob.type || m.mime || 'application/octet-stream'}">${await blobB64(m.blob)}</script>\n`; }
+  if (cut().cover && P.media[cut().cover]) {
+    h = h.replace(/<script[^>]*id="thumb-b64"[^>]*>[\s\S]*?<\/script>\s*/gi, '');
+    inj += '<script type="text/plain" id="thumb-b64">' + await blobB64(P.media[cut().cover].blob) + '</script>\n';
+  }
   inj += '<script id="post-rt">' + POSTJS + '</script>\n';
   if (P.blank) h = h.replace('const DUR = 0.1;', 'const DUR = ' + dur().toFixed(3) + ';');
   return h.replace(/<\/body>(?![\s\S]*<\/body>)/i, inj + '</body>');

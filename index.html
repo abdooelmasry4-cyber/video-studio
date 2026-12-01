@@ -74,6 +74,7 @@
             <button class="tab" data-t="filters" type="button"><i>✦</i>فلاتر</button>
             <button class="tab" data-t="adjust" type="button"><i>☀</i>ضبط</button>
             <button class="tab" data-t="tr" type="button"><i>⧉</i>انتقالات</button>
+            <button class="tab" data-t="cover" type="button"><i>🖼</i>الكافر</button>
           </div>
           <div class="pane on" data-p="media">
             <label class="imp"><input type="file" id="mediaIn" accept="video/*,image/*,audio/*" multiple hidden><b>＋ استيراد</b><span>فيديو · صور · صوت</span></label>
@@ -87,6 +88,11 @@
           <div class="pane" data-p="text"><div class="tgrid" id="tGrid"></div></div>
           <div class="pane" data-p="filters"><p class="hint" id="fHint">الفلتر بيتطبق على الفيديو كله، ولو مختار كليب بيتطبق عليه هو بس.</p><div class="fgrid" id="fGrid"></div></div>
           <div class="pane" data-p="adjust"><p class="hint" id="aHint"></p><div id="adjBox"></div><button class="btn ghost sm" id="adjReset" type="button">رجّع الافتراضي</button></div>
+          <div class="pane" data-p="cover">
+            <label class="imp"><input type="file" id="coverIn" accept="image/*" hidden><b>＋ اختار صورة الكافر</b><span>JPG · PNG · WEBP (9:16)</span></label>
+            <div id="covBox" style="margin-top:10px"></div>
+            <p class="hint">الكافر بيظهر أول فريم في الفيديو، وبيتحط كمان صورة مصغرة للـ MP4 بعد الريندر.</p>
+          </div>
           <div class="pane" data-p="tr"><p class="hint">اختار كليب، والانتقال هيتعمل في أوله.</p><div class="trgrid" id="trGrid"></div></div>
         </aside>
         <div class="stage">

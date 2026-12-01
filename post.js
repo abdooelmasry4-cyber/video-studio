@@ -50,10 +50,11 @@
     '<div data-k="shadow" style="position:absolute;inset:0;background:#3a3a3a;mix-blend-mode:lighten;opacity:0"></div>' +
     '<div data-k="vig" style="position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 48%,rgba(0,0,0,.92) 100%)"></div>' +
     '<div data-k="ov" style="position:absolute;inset:0"></div>' +
-    '<div data-k="tr" style="position:absolute;inset:0;opacity:0"></div>';
+    '<div data-k="tr" style="position:absolute;inset:0;opacity:0"></div>' +
+    '<img data-k="cov" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none">';
   reel.appendChild(L);
   const P = k => L.querySelector(`[data-k="${k}"]`);
-  const MAIN = P('main'), OV = P('ov'), TR = P('tr');
+  const MAIN = P('main'), OV = P('ov'), TR = P('tr'), COV = P('cov');
 
   /* ---------- timeline ---------- */
   let TL = [], DURO = baseDur;
@@ -225,6 +226,10 @@
     const g = gradeFor(c), blur = transition(T);
     applyGrade(g, blur);
     waits.push(drawOverlays(T, exact, playing));
+    // cover = first frame of the video (also embedded as the MP4 thumbnail)
+    const cu = D.cover && URLS[D.cover];
+    if (cu && T < (D.coverDur || .12)) { if (COV.getAttribute('src') !== cu) COV.src = cu; COV.style.display = 'block'; if (exact && !COV.complete) waits.push(new Promise(r => { COV.onload = r; COV.onerror = r; })); }
+    else COV.style.display = 'none';
     await Promise.all(waits.filter(Boolean));
   }
   const settle = () => Promise.resolve();
