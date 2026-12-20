@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>فريق أحمد بن علي — المراجعة والمكتبة</title><meta name="robots" content="noindex">
-<link rel="stylesheet" href="team/team.css"></head><body>
+<link rel="stylesheet" href="team/team.css?v=3"></head><body>
 <header><img src="team/logo.png" alt="أحمد بن علي"><h1>مساحة الفريق</h1>
 <div class="tabs"><button class="tab on" id="tR">للمراجعة</button><button class="tab" id="tL">المكتبة</button></div>
 <div class="who" id="who"></div></header>
 <main id="m"></main>
 <div class="modal" id="mod"><div class="top"><b id="modT"></b><button class="btn b-d" id="modX">✕ قفل</button></div><iframe id="modF" allow="autoplay"></iframe></div>
-<script src="team/config.js?v=2"></script><script src="team/team.js?v=2"></script>
+<script src="team/config.js?v=3"></script><script src="team/team.js?v=3"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, nice, fmt } = TeamLib;
 let STATE = { feedback: [], videos: {} }, REV = [], ASSETS = [], TAB = 'R', FOLDER = null;
@@ -57,5 +57,5 @@ function drawL(){
 }
 $('tR').onclick = () => { TAB='R'; draw(); }; $('tL').onclick = () => { TAB='L'; FOLDER=null; draw(); };
 $('modX').onclick = () => { $('mod').classList.remove('on'); $('modF').src = 'about:blank'; };
-me(); showWho(); load();
+me(); showWho(); load(); setInterval(() => { if (!$('mod').classList.contains('on') && !document.querySelector('textarea:focus') && !document.querySelector('video:not([paused])')) load(); }, 90000);
 </script></body></html>

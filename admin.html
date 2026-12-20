@@ -1,36 +1,88 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>التحكم — مكتبة الفريق</title><meta name="robots" content="noindex">
-<link rel="stylesheet" href="team/team.css"></head><body>
-<header><img src="team/logo.png" alt=""><h1>لوحة التحكم (عبده بس)</h1><a class="btn b-d" href="team.html" target="_blank">👀 صفحة الفريق</a></header>
+<link rel="stylesheet" href="team/team.css?v=3"></head><body>
+<header><img src="team/logo.png" alt=""><h1>لوحة التحكم (عبده بس)</h1>
+<div class="tabs" id="tabs" style="display:none"><button class="tab on" id="tA">كل الفيديوهات</button><button class="tab" id="tL">المكتبة</button></div>
+<a class="btn b-d" href="team.html" target="_blank">👀 صفحة الفريق</a></header>
 <main id="m"><div class="card"><div class="bd"><h3>اكتب الرقم السري</h3><input type="password" id="pin" inputmode="numeric"><button class="btn b-y" id="go">دخول</button><div class="meta" id="msg"></div></div></div></main>
-<script src="team/config.js?v=2"></script><script src="team/team.js?v=2"></script>
+<div class="modal" id="mod"><div class="top"><b id="modT"></b><button class="btn b-d" id="modX">✕ قفل</button></div>
+<video id="modV" controls playsinline style="flex:1;width:100%;min-height:0;background:#000"></video></div>
+<div class="modal" id="pick"><div class="top"><b id="pickT"></b><button class="btn b-d" id="pickX">✕ قفل</button></div><div id="pickL" style="overflow:auto;padding:14px"></div></div>
+<script src="team/config.js?v=3"></script><script src="team/team.js?v=3"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, nice, fmt } = TeamLib;
-let PIN = st.get('admin_pin') || '', STATE = { videos:{}, feedback:[] }, ASSETS = [], Q = '';
+let PIN = st.get('admin_pin') || '', STATE = { videos:{}, feedback:[] }, ASSETS = [], Q = '', TAB = 'A', FOLDER = null;
 async function login(p){ if (!T.SCRIPT_URL) { $('msg').textContent = 'لسه محتاجين نجهز الجدول ونحط رابطه.'; return; }
-  const r = await api({ a:'check', pin:p }); if (!r.ok) { $('msg').textContent = 'الرقم غلط'; return; } PIN = p; st.set('admin_pin', p); await load(); }
+  const r = await api({ a:'check', pin:p }); if (!r.ok) { $('msg').textContent = 'الرقم غلط'; return; } PIN = p; st.set('admin_pin', p); $('tabs').style.display = 'flex'; await load(); }
 async function load(){ STATE = await api({ a:'state' }); ASSETS = await rel(); draw(); }
-function draw(){
-  const V = STATE.videos || {}, all = ASSETS.filter(a => a.name.endsWith('.mp4') && !a.name.endsWith('.preview.mp4'))
-    .sort((x,y) => new Date(y.created_at) - new Date(x.created_at)).filter(a => !Q || a.name.toLowerCase().includes(Q) || (V[a.name]?.title||'').includes(Q));
-  const opts = s => T.SERIES.map(x => `<option ${x===s?'selected':''}>${esc(x)}</option>`).join('');
-  $('m').innerHTML = `<div class="note">الفيديو اللي زرار «ظاهر» بتاعه أخضر بس هو اللي الفريق يشوفه في المكتبة، جوه فولدر سلسلته.</div>
+const mp4s = () => ASSETS.filter(a => a.name.endsWith('.mp4') && !a.name.endsWith('.preview.mp4')).sort((x,y) => new Date(y.created_at) - new Date(x.created_at));
+const jpgOf = n => ASSETS.find(x => x.name === n.slice(0,-4) + '.jpg');
+const V = () => STATE.videos || {};
+const titleOf = n => V()[n]?.title || nice(n);
+function play(n){ $('modT').textContent = titleOf(n); $('modV').src = dl(n); $('mod').classList.add('on'); $('modV').play().catch(()=>{}); }
+$('modX').onclick = () => { $('modV').pause(); $('modV').removeAttribute('src'); $('modV').load(); $('mod').classList.remove('on'); };
+$('pickX').onclick = () => $('pick').classList.remove('on');
+function draw(){ $('tA').classList.toggle('on', TAB==='A'); $('tL').classList.toggle('on', TAB==='L'); TAB==='A' ? drawA() : drawL(); }
+const opts = s => T.SERIES.map(x => `<option ${x===s?'selected':''}>${esc(x)}</option>`).join('');
+function drawA(){
+  const all = mp4s().filter(a => !Q || a.name.toLowerCase().includes(Q) || titleOf(a.name).includes(Q));
+  $('m').innerHTML = `<div class="note">الفيديو اللي زراره أخضر «ظاهر» بس هو اللي الفريق يشوفه، جوه فولدر سلسلته. التعديل بيتسجل على طول.</div>
     <input type="text" id="q" placeholder="🔍 دوّر على فيديو…" value="${esc(Q)}" style="width:100%;margin-bottom:12px">
-    <div class="grid">` + all.map(a => { const v = V[a.name] || {}, jpg = ASSETS.find(x => x.name===a.name.slice(0,-4)+'.jpg');
-    return `<div class="card">${jpg ? `<img class="thumb" style="max-height:220px" src="${dl(jpg.name)}" alt="">` : ''}<div class="bd">
-      <input type="text" value="${esc(v.title || nice(a.name))}" data-t="${esc(a.name)}">
-      <div class="meta">${fmt(a.created_at)} · ${esc(a.name)}</div>
+    <div class="grid">` + all.map(a => { const v = V()[a.name] || {}, j = jpgOf(a.name);
+    return `<div class="card">${j ? `<img class="thumb" style="max-height:220px;cursor:pointer" data-p="${esc(a.name)}" src="${dl(j.name)}" alt="">` : ''}<div class="bd">
+      <input type="text" value="${esc(titleOf(a.name))}" data-t="${esc(a.name)}">
+      <div class="meta">${fmt(a.created_at)}</div>
       <div class="row" style="align-items:center"><select data-s="${esc(a.name)}">${opts(v.series || 'أخرى')}</select>
       <button class="sw ${v.shown?'on':''}" data-v="${esc(a.name)}" title="إظهار للفريق"></button><b style="flex:none">${v.shown?'ظاهر':'مخفي'}</b></div>
-      <a class="btn b-d" href="${dl(a.name)}" target="_blank">▶ شوف الفيديو</a></div></div>`; }).join('') + '</div>';
-  $('q').oninput = e => { Q = e.target.value.toLowerCase(); draw(); $('q').focus(); };
-  document.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => { const n = b.dataset.v, on = !(V[n]?.shown); await set(n, { shown: on ? '1' : '0', series: V[n]?.series || document.querySelector(`[data-s="${CSS.escape(n)}"]`).value, title: document.querySelector(`[data-t="${CSS.escape(n)}"]`).value }); });
-  document.querySelectorAll('[data-s]').forEach(s => s.onchange = () => set(s.dataset.s, { series: s.value }));
-  document.querySelectorAll('[data-t]').forEach(i => i.onchange = () => set(i.dataset.t, { title: i.value }));
+      <button class="btn b-y" data-p="${esc(a.name)}">▶ معاينة</button></div></div>`; }).join('') + '</div>';
+  $('q').oninput = e => { Q = e.target.value.toLowerCase(); draw(); const q = $('q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); };
+  bind();
 }
-async function set(name, o){ const r = await api(Object.assign({ a:'set', pin:PIN, name }, o)); if (!r.ok) { alert('مش متسجل — جرب تاني'); return; }
-  STATE.videos[name] = Object.assign(STATE.videos[name] || {}, o.series!==undefined ? {series:o.series} : {}, o.title!==undefined ? {title:o.title} : {}, o.shown!==undefined ? {shown:o.shown==='1'} : {}); draw(); }
+function drawL(){
+  const L = mp4s().filter(a => V()[a.name]?.shown);
+  if (!FOLDER) {
+    $('m').innerHTML = `<div class="note">ده نفس شكل المكتبة عند الفريق. ادخل أي فولدر تقدر تشيل منه فيديو أو تضيف أو تنقله لفولدر تاني.</div><div class="grid">` +
+      T.SERIES.map(s => { const n = L.filter(a => (V()[a.name].series || 'أخرى') === s).length;
+        return `<div class="folder" data-f="${esc(s)}"><div class="ic">📁</div><div><h3>${esc(s)}</h3><div class="meta">${n ? n + ' فيديو' : 'فاضي — مش ظاهر للفريق'}</div></div></div>`; }).join('') + '</div>';
+    document.querySelectorAll('[data-f]').forEach(d => d.onclick = () => { FOLDER = d.dataset.f; draw(); }); return; }
+  const items = L.filter(a => (V()[a.name].series || 'أخرى') === FOLDER);
+  $('m').innerHTML = `<div class="row" style="margin-bottom:14px"><button class="btn b-d" id="bk">→ رجوع للفولدرات</button><button class="btn b-g" id="add">➕ ضيف فيديو للفولدر ده</button></div>
+    <h2 style="margin:0 0 14px">📁 ${esc(FOLDER)}</h2>` + (items.length ? '<div class="grid">' + items.map(a => { const j = jpgOf(a.name);
+    return `<div class="card">${j ? `<img class="thumb" style="max-height:260px;cursor:pointer" data-p="${esc(a.name)}" src="${dl(j.name)}" alt="">` : ''}<div class="bd">
+      <h3>${esc(titleOf(a.name))}</h3><div class="meta">${fmt(a.created_at)}</div>
+      <button class="btn b-y" data-p="${esc(a.name)}">▶ معاينة</button>
+      <div class="row" style="align-items:center"><span class="meta" style="flex:none">انقله لـ</span><select data-s="${esc(a.name)}">${opts(FOLDER)}</select></div>
+      <button class="btn b-r" data-rm="${esc(a.name)}">🗑 شيله من المكتبة</button></div></div>`; }).join('') + '</div>' : '<div class="empty">الفولدر فاضي. دوس «ضيف فيديو».</div>');
+  $('bk').onclick = () => { FOLDER = null; draw(); };
+  $('add').onclick = openPick;
+  bind();
+}
+function openPick(){
+  const H = mp4s().filter(a => !V()[a.name]?.shown);
+  $('pickT').textContent = 'ضيف فيديو لفولدر «' + FOLDER + '»';
+  $('pickL').innerHTML = H.length ? '<div class="grid">' + H.map(a => { const j = jpgOf(a.name);
+    return `<div class="card">${j ? `<img class="thumb" style="max-height:200px" src="${dl(j.name)}" alt="">` : ''}<div class="bd"><h3>${esc(titleOf(a.name))}</h3><div class="meta">${fmt(a.created_at)}</div>
+      <div class="row"><button class="btn b-d" data-pp="${esc(a.name)}">▶ معاينة</button><button class="btn b-g" data-ad="${esc(a.name)}">➕ ضيفه</button></div></div></div>`; }).join('') + '</div>' : '<div class="empty">كل الفيديوهات ظاهرة بالفعل.</div>';
+  $('pickL').querySelectorAll('[data-pp]').forEach(b => b.onclick = () => play(b.dataset.pp));
+  $('pickL').querySelectorAll('[data-ad]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = '…';
+    if (await set(b.dataset.ad, { shown:'1', series:FOLDER, title:titleOf(b.dataset.ad) })) b.closest('.card').remove(); });
+  $('pick').classList.add('on');
+}
+function bind(){
+  document.querySelectorAll('#m [data-p]').forEach(b => b.onclick = () => play(b.dataset.p));
+  document.querySelectorAll('#m [data-v]').forEach(b => b.onclick = async () => { const n = b.dataset.v, on = !V()[n]?.shown; b.disabled = true;
+    await set(n, { shown: on ? '1' : '0', series: document.querySelector(`#m [data-s="${CSS.escape(n)}"]`).value, title: titleOf(n) }); });
+  document.querySelectorAll('#m [data-s]').forEach(s => s.onchange = () => set(s.dataset.s, { series: s.value, title: titleOf(s.dataset.s) }));
+  document.querySelectorAll('#m [data-t]').forEach(i => i.onchange = () => set(i.dataset.t, { title: i.value }));
+  document.querySelectorAll('#m [data-rm]').forEach(b => b.onclick = () => { b.disabled = true; set(b.dataset.rm, { shown:'0' }); });
+}
+async function set(name, o){ let r; try { r = await api(Object.assign({ a:'set', pin:PIN, name }, o)); } catch(e){ r = {}; }
+  if (!r.ok) { alert('ما اتسجلش — جرب تاني'); draw(); return false; }
+  const v = STATE.videos[name] = Object.assign(STATE.videos[name] || {}, {});
+  if (o.series !== undefined) v.series = o.series; if (o.title !== undefined) v.title = o.title; if (o.shown !== undefined) v.shown = o.shown === '1';
+  draw(); return true; }
+$('tA').onclick = () => { TAB='A'; draw(); }; $('tL').onclick = () => { TAB='L'; FOLDER=null; draw(); };
 $('go').onclick = () => login($('pin').value.trim());
 if (PIN) login(PIN);
 </script></body></html>
