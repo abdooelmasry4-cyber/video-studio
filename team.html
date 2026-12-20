@@ -57,5 +57,5 @@ function drawL(){
 }
 $('tR').onclick = () => { TAB='R'; draw(); }; $('tL').onclick = () => { TAB='L'; FOLDER=null; draw(); };
 $('modX').onclick = () => { $('mod').classList.remove('on'); $('modF').src = 'about:blank'; };
-me(); showWho(); load(); setInterval(() => { if (!$('mod').classList.contains('on') && !document.querySelector('textarea:focus') && !document.querySelector('video:not([paused])')) load(); }, 90000);
+me(); showWho(); load(); setInterval(() => { if (!$('mod').classList.contains('on') && !document.querySelector('textarea:focus') && ![...document.querySelectorAll('video')].some(v => !v.paused)) load(); }, 90000);
 </script></body></html>
