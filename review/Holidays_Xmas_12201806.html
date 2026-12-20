@@ -588,6 +588,18 @@ vo.play=function(){var self=this;var pr=P.call(self).catch(function(e){if(fb())r
   xb.onclick = () => { const on = reel.classList.toggle('xmas'); xb.textContent = on ? '❄️ لمسة الكريسماس: شغّالة' : '❄️ لمسة الكريسماس: مقفولة'; render(vo.currentTime || 0); };
   const lb = document.getElementById('lBtn');
   lb.onclick = () => { const on = reel.classList.toggle('light'); lb.textContent = on ? '◐ الستايل: فاتح' : '◐ الستايل: غامق'; render(vo.currentTime || 0); };
+  /* smooth start: wait for the mixed audio + pre-seek Ahmed's videos before playing */
+  const _play = window.play;
+  const seekTo = (v, x) => new Promise(r => { if (Math.abs(v.currentTime - x) < .03 && v.readyState >= 3) return r(); const d = () => r(); v.addEventListener('seeked', d, {once: true}); setTimeout(d, 1500); v.currentTime = x; });
+  window.play = play = async function(){
+    const pb = document.getElementById('play'); if (pb) pb.textContent = '⏳';
+    try { await Promise.race([window.__mixReady, new Promise(r => setTimeout(r, 5000))]); } catch (e) {}
+    const t = vo.currentTime || 0, J = [];
+    document.querySelectorAll('.spk').forEach(w => { const a = +w.dataset.from, b = +w.dataset.to, off = +w.dataset.off, v = w.querySelector('video');
+      if (v && t < b && t >= a - .6) { v.pause(); J.push(seekTo(v, Math.max(t, a) + off)); } });
+    await Promise.all(J);
+    _play();
+  };
   render(vo.currentTime || 0);
 })();
 </script>
