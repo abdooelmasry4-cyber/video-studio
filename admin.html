@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>التحكم — مكتبة الفريق</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="team/team.css"></head><body>
+<header><img src="team/logo.png" alt=""><h1>لوحة التحكم (عبده بس)</h1><a class="btn b-d" href="team.html" target="_blank">👀 صفحة الفريق</a></header>
+<main id="m"><div class="card"><div class="bd"><h3>اكتب الرقم السري</h3><input type="password" id="pin" inputmode="numeric"><button class="btn b-y" id="go">دخول</button><div class="meta" id="msg"></div></div></div></main>
+<script src="team/config.js"></script><script src="team/team.js"></script>
+<script>
+const { T, $, st, esc, api, rel, dl, nice, fmt } = TeamLib;
+let PIN = st.get('admin_pin') || '', STATE = { videos:{}, feedback:[] }, ASSETS = [], Q = '';
+async function login(p){ if (!T.SCRIPT_URL) { $('msg').textContent = 'لسه محتاجين نجهز الجدول ونحط رابطه.'; return; }
+  const r = await api({ a:'check', pin:p }); if (!r.ok) { $('msg').textContent = 'الرقم غلط'; return; } PIN = p; st.set('admin_pin', p); await load(); }
+async function load(){ STATE = await api({ a:'state' }); ASSETS = await rel(); draw(); }
+function draw(){
+  const V = STATE.videos || {}, all = ASSETS.filter(a => a.name.endsWith('.mp4') && !a.name.endsWith('.preview.mp4'))
+    .sort((x,y) => new Date(y.created_at) - new Date(x.created_at)).filter(a => !Q || a.name.toLowerCase().includes(Q) || (V[a.name]?.title||'').includes(Q));
+  const opts = s => T.SERIES.map(x => `<option ${x===s?'selected':''}>${esc(x)}</option>`).join('');
+  $('m').innerHTML = `<div class="note">الفيديو اللي زرار «ظاهر» بتاعه أخضر بس هو اللي الفريق يشوفه في المكتبة، جوه فولدر سلسلته.</div>
+    <input type="text" id="q" placeholder="🔍 دوّر على فيديو…" value="${esc(Q)}" style="width:100%;margin-bottom:12px">
+    <div class="grid">` + all.map(a => { const v = V[a.name] || {}, jpg = ASSETS.find(x => x.name===a.name.slice(0,-4)+'.jpg');
+    return `<div class="card">${jpg ? `<img class="thumb" style="max-height:220px" src="${dl(jpg.name)}" alt="">` : ''}<div class="bd">
+      <input type="text" value="${esc(v.title || nice(a.name))}" data-t="${esc(a.name)}">
+      <div class="meta">${fmt(a.created_at)} · ${esc(a.name)}</div>
+      <div class="row" style="align-items:center"><select data-s="${esc(a.name)}">${opts(v.series || 'أخرى')}</select>
+      <button class="sw ${v.shown?'on':''}" data-v="${esc(a.name)}" title="إظهار للفريق"></button><b style="flex:none">${v.shown?'ظاهر':'مخفي'}</b></div>
+      <a class="btn b-d" href="${dl(a.name)}" target="_blank">▶ شوف الفيديو</a></div></div>`; }).join('') + '</div>';
+  $('q').oninput = e => { Q = e.target.value.toLowerCase(); draw(); $('q').focus(); };
+  document.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => { const n = b.dataset.v, on = !(V[n]?.shown); await set(n, { shown: on ? '1' : '0', series: V[n]?.series || document.querySelector(`[data-s="${CSS.escape(n)}"]`).value, title: document.querySelector(`[data-t="${CSS.escape(n)}"]`).value }); });
+  document.querySelectorAll('[data-s]').forEach(s => s.onchange = () => set(s.dataset.s, { series: s.value }));
+  document.querySelectorAll('[data-t]').forEach(i => i.onchange = () => set(i.dataset.t, { title: i.value }));
+}
+async function set(name, o){ const r = await api(Object.assign({ a:'set', pin:PIN, name }, o)); if (!r.ok) { alert('مش متسجل — جرب تاني'); return; }
+  STATE.videos[name] = Object.assign(STATE.videos[name] || {}, o.series!==undefined ? {series:o.series} : {}, o.title!==undefined ? {title:o.title} : {}, o.shown!==undefined ? {shown:o.shown==='1'} : {}); draw(); }
+$('go').onclick = () => login($('pin').value.trim());
+if (PIN) login(PIN);
+</script></body></html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فريق أحمد بن علي — المراجعة والمكتبة</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="team/team.css"></head><body>
+<header><img src="team/logo.png" alt="أحمد بن علي"><h1>مساحة الفريق</h1>
+<div class="tabs"><button class="tab on" id="tR">للمراجعة</button><button class="tab" id="tL">المكتبة</button></div>
+<div class="who" id="who"></div></header>
+<main id="m"></main>
+<div class="modal" id="mod"><div class="top"><b id="modT"></b><button class="btn b-d" id="modX">✕ قفل</button></div><iframe id="modF" allow="autoplay"></iframe></div>
+<script src="team/config.js"></script><script src="team/team.js"></script>
+<script>
+const { T, $, st, esc, api, rel, dl, nice, fmt } = TeamLib;
+let STATE = { feedback: [], videos: {} }, REV = [], ASSETS = [], TAB = 'R', FOLDER = null;
+function me(){ let n = st.get('team_name'); while (!n) { n = (prompt('اكتب اسمك (مرة واحدة بس):') || '').trim(); if (n) st.set('team_name', n); } return n; }
+function showWho(){ $('who').innerHTML = `أهلاً <b id="chg">${esc(st.get('team_name') || '')}</b>`; const c = $('chg'); if (c) c.onclick = () => { st.set('team_name',''); me(); showWho(); }; }
+async function load(){ try { STATE = await api({ a:'state' }); } catch(e){ STATE = { feedback:[], videos:{} }; }
+  try { REV = await (await fetch('team/review.json?' + Date.now())).json(); } catch(e){ REV = []; }
+  ASSETS = await rel(); draw(); }
+function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tL').classList.toggle('on', TAB==='L'); TAB==='R' ? drawR() : drawL(); }
+function drawR(){
+  const m = $('m');
+  const warn = !T.SCRIPT_URL ? '<div class="note">⚠ التعليقات لسه مش متوصلة (محتاجين نجهز جدول التعليقات).</div>' : '';
+  if (!REV.length) { m.innerHTML = warn + '<div class="empty">مفيش فيديوهات للمراجعة دلوقتي 👌</div>'; return; }
+  m.innerHTML = warn + '<div class="grid">' + REV.slice().reverse().map(v => {
+    const f = (STATE.feedback || []).filter(x => x.id === v.id);
+    const L = f.filter(x => x.type==='like'), E = f.filter(x => x.type==='edit');
+    return `<div class="card"><div class="bd">
+      <span class="chip">${esc(v.series)}</span><h3>${esc(v.title)}</h3><div class="meta">${fmt(v.date)}</div>
+      <button class="btn b-y" data-open="${esc(v.id)}">▶ شغّل الفيديو</button>
+      <div class="cnt"><span class="l">👍 ${L.length} تمام</span><span class="e">✏️ ${E.length} تعديل</span></div>
+      <div class="row"><button class="btn b-g" data-like="${esc(v.id)}">👍 تمام، مفيش تعديل</button><button class="btn b-r" data-edit="${esc(v.id)}">✏️ عندي تعديل</button></div>
+      <div id="ed-${esc(v.id)}" style="display:none"><textarea placeholder="اكتب التعديل هنا…"></textarea><button class="btn b-y" style="width:100%;margin-top:6px" data-send="${esc(v.id)}">إرسال التعديل</button></div>
+      ${f.map(x => `<div class="cm ${x.type==='like'?'like':''}"><b>${esc(x.name)}</b><small>${fmt(x.time)}</small><br>${x.type==='like' ? '👍 تمام، مفيش تعديل' : esc(x.text)}</div>`).join('')}
+    </div></div>`; }).join('') + '</div>';
+  m.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const v = REV.find(x => x.id===b.dataset.open); $('modT').textContent = v.title; $('modF').src = v.file; $('mod').classList.add('on'); });
+  m.querySelectorAll('[data-like]').forEach(b => b.onclick = async () => { b.disabled = true; await send(b.dataset.like, 'like', ''); });
+  m.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const d = $('ed-' + b.dataset.edit); d.style.display = d.style.display==='none' ? 'block' : 'none'; });
+  m.querySelectorAll('[data-send]').forEach(b => b.onclick = async () => { const t = b.previousElementSibling.value.trim(); if (!t) return; b.disabled = true; await send(b.dataset.send, 'edit', t); });
+}
+async function send(id, type, text){ if (!T.SCRIPT_URL) { alert('التعليقات لسه مش متوصلة.'); return; }
+  try { await api({ a:'fb', id, type, text, name: me() }); } catch(e){ alert('حصلت مشكلة، جرب تاني.'); } await load(); }
+function shown(){ const V = STATE.videos || {}; return ASSETS.filter(a => a.name.endsWith('.mp4') && !a.name.endsWith('.preview.mp4') && V[a.name] && V[a.name].shown)
+  .map(a => ({ a, s: V[a.name].series || 'أخرى', t: V[a.name].title || nice(a.name) })).sort((x,y) => new Date(y.a.created_at) - new Date(x.a.created_at)); }
+function drawL(){
+  const m = $('m'), L = shown(), by = n => ASSETS.find(a => a.name===n);
+  if (!FOLDER) {
+    const S = T.SERIES.map(s => ({ s, n: L.filter(x => x.s===s).length })).filter(x => x.n);
+    m.innerHTML = S.length ? '<div class="grid">' + S.map(x => `<div class="folder" data-f="${esc(x.s)}"><div class="ic">📁</div><div><h3>${esc(x.s)}</h3><div class="meta">${x.n} فيديو</div></div></div>`).join('') + '</div>' : '<div class="empty">لسه مفيش فيديوهات في المكتبة.</div>';
+    m.querySelectorAll('[data-f]').forEach(d => d.onclick = () => { FOLDER = d.dataset.f; draw(); }); return; }
+  const items = L.filter(x => x.s===FOLDER);
+  m.innerHTML = `<button class="btn b-d back" id="bk">→ رجوع للفولدرات</button><h2 style="margin:0 0 14px">📁 ${esc(FOLDER)}</h2><div class="grid">` + items.map(x => {
+    const base = x.a.name.slice(0,-4), pv = by(base + '.preview.mp4'), jpg = by(base + '.jpg');
+    return `<div class="card"><video class="thumb" controls playsinline preload="none" ${jpg ? `poster="${dl(jpg.name)}"` : ''} src="${dl((pv || x.a).name)}"></video>
+      <div class="bd"><h3>${esc(x.t)}</h3><div class="meta">${fmt(x.a.created_at)} · ${(x.a.size/1048576).toFixed(1)} ميجا</div>
+      <a class="btn b-y" href="${dl(x.a.name)}" download>⬇ تحميل الفيديو</a></div></div>`; }).join('') + '</div>';
+  $('bk').onclick = () => { FOLDER = null; draw(); };
+}
+$('tR').onclick = () => { TAB='R'; draw(); }; $('tL').onclick = () => { TAB='L'; FOLDER=null; draw(); };
+$('modX').onclick = () => { $('mod').classList.remove('on'); $('modF').src = 'about:blank'; };
+me(); showWho(); load();
+</script></body></html>

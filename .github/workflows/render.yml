@@ -55,6 +55,17 @@ jobs:
         run: |
           gh release view videos >/dev/null 2>&1 || gh release create videos --title "Videos" --notes "Rendered videos"
           gh release upload videos output/*.mp4 output/*.jpg --clobber
+      - name: Register in team library (hidden until Abdo shows it)
+        if: success()
+        env: {F: '${{ matrix.file }}'}
+        run: |
+          U=$(grep -oP "SCRIPT_URL: '\K[^']+" team/config.js || true)
+          [ -z "$U" ] && exit 0
+          S=$(grep -oP '<meta name="series" content="\K[^"]+' "input/$F" | head -1 || true); [ -z "$S" ] && S="أخرى"
+          TT=$(grep -oP '<meta name="video-title" content="\K[^"]+' "input/$F" | head -1 || true)
+          for m in output/*.mp4; do n=$(basename "$m"); case "$n" in *.preview.mp4) continue;; esac
+            curl -sGL "$U" --data-urlencode a=auto --data-urlencode "name=$n" --data-urlencode "series=$S" --data-urlencode "title=$TT" >/dev/null || true
+          done
       - name: Close progress
         if: always()
         env: {GH_TOKEN: '${{ github.token }}', S: '${{ job.status }}', F: '${{ matrix.file }}'}
