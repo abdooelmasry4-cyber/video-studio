@@ -53,7 +53,20 @@ jobs:
           C=$(gh api repos/$GITHUB_REPOSITORY/issues/$N/comments -f body="{\"name\":\"${F%.html}\",\"p\":0,\"run\":$GITHUB_RUN_ID,\"start\":$ST}" -q .id)
           echo "COMMENT=$C" >> "$GITHUB_ENV"
           nohup bash -c "while true; do sleep 12; [ -f /tmp/prog.json ] && gh api -X PATCH repos/$GITHUB_REPOSITORY/issues/comments/$C -f body=\"\$(jq -c '. + {run: $GITHUB_RUN_ID, start: $ST}' /tmp/prog.json)\" >/dev/null 2>&1; done" >/dev/null 2>&1 &
+      - name: Reuse the review preview render if this exact page was already rendered
+        id: reuse
+        env: {GH_TOKEN: '${{ github.token }}', R: '${{ github.event.inputs.review }}', F: '${{ matrix.file }}'}
+        run: |
+          [ -z "$R" ] && exit 0
+          B="${F%.html}"; S=$(sha256sum "review/$F" | cut -c1-8); mkdir -p output pre
+          if gh release download review -p "${B}__${S}.mp4" -D pre 2>/dev/null; then
+            mv "pre/${B}__${S}.mp4" "output/$B.mp4"
+            gh release download review -p "${B}__${S}.pv.mp4" -D pre 2>/dev/null && mv "pre/${B}__${S}.pv.mp4" "output/$B.preview.mp4"
+            gh release download review -p "${B}__${S}.jpg" -D pre 2>/dev/null && mv "pre/${B}__${S}.jpg" "output/$B.jpg"
+            echo "done=1" >> "$GITHUB_OUTPUT"
+          fi
       - name: Render
+        if: steps.reuse.outputs.done != '1'
         run: |
           CHROME_PATH=$(which google-chrome || which google-chrome-stable || which chromium) \
           FFMPEG_PATH=$(node -e "console.log(require('ffmpeg-static'))") \
@@ -62,7 +75,7 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           gh release view videos >/dev/null 2>&1 || gh release create videos --title "Videos" --notes "Rendered videos"
-          gh release upload videos output/*.mp4 output/*.jpg --clobber
+          gh release upload videos output/*.mp4 $(ls output/*.jpg 2>/dev/null) --clobber
       - name: Register in team library (hidden until Abdo shows it)
         if: success()
         env: {F: '${{ matrix.file }}'}

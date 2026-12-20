@@ -25,10 +25,16 @@ function doGet(e) {
   const fb = sh_('feedback', ['time', 'id', 'name', 'type', 'text']);
   const vd = sh_('videos', ['name', 'series', 'shown', 'title']);
   const rn = sh_('renders', ['time', 'id', 'by']);
+  const rq = sh_('requests', ['time', 'name', 'look', 'series', 'note']);
   if (a === 'fb') {
     const type = p.type === 'like' ? 'like' : 'edit';
     if (!p.id || !p.name) return out_({ ok: false });
     fb.appendRow([new Date(), clean_(p.id, 120), clean_(p.name, 40), type, clean_(p.text, 1000)]);
+    return out_({ ok: true });
+  }
+  if (a === 'req') {
+    if (!p.look || !p.name) return out_({ ok: false });
+    rq.appendRow([new Date(), clean_(p.name, 40), clean_(p.look, 80), clean_(p.series, 60), clean_(p.note, 1000)]);
     return out_({ ok: true });
   }
   if (a === 'render') {
@@ -67,5 +73,6 @@ function doGet(e) {
   vd.getDataRange().getValues().slice(1).forEach(r => { v[r[0]] = { series: r[1], shown: r[2] === true, title: r[3] }; });
   const R = {};
   rn.getDataRange().getValues().slice(1).forEach(r => { R[r[1]] = { time: r[0], by: r[2] }; });
-  return out_({ ok: true, feedback: f, videos: v, renders: R });
+  const Q = rq.getDataRange().getValues().slice(1).map(r => ({ time: r[0], name: r[1], look: r[2], series: r[3], note: r[4] }));
+  return out_({ ok: true, feedback: f, videos: v, renders: R, requests: Q });
 }

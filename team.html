@@ -1,25 +1,32 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مساحة فريق أحمد بن علي</title><meta name="robots" content="noindex">
-<link rel="stylesheet" href="team/team.css?v=5"></head><body>
+<link rel="stylesheet" href="team/team.css?v=6"></head><body>
 <div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
 <header><img src="team/logo.png" alt="أحمد بن علي"><h1>مساحة الفريق<small id="who"></small></h1>
-<div class="tabs"><button class="tab on" id="tR">🎬 للمراجعة</button><button class="tab" id="tL">📚 المكتبة</button></div></header>
+<div class="tabs"><button class="tab on" id="tR">🎬 للمراجعة</button><button class="tab" id="tL">📚 المكتبة</button><button class="tab" id="tP">📸 صور أحمد</button></div></header>
 <main id="m"><div class="empty">⏳ بيحمّل…</div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone" id="ph"></div><div class="side" id="sd"></div></div>
 <div class="toast" id="toast"></div>
 <script src="team/config.js?v=4"></script><script src="team/team.js?v=4"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, nice, fmt } = TeamLib;
-let STATE = { feedback: [], videos: {}, renders: {} }, REV = [], ASSETS = [], TAB = 'R', FOLDER = null, OPEN = null;
+let STATE = { feedback: [], videos: {}, renders: {}, requests: [] }, REV = [], ASSETS = [], RVA = [], LOOKS = [], PICK = null, TAB = 'R', FOLDER = null, OPEN = null;
 const asset = n => ASSETS.find(a => a.name === n);
 function toast(t){ const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3200); }
 function me(){ let n = st.get('team_name'); while (!n) { n = (prompt('اكتب اسمك (مرة واحدة بس):') || '').trim(); if (n) st.set('team_name', n); } return n; }
 function showWho(){ $('who').innerHTML = `أهلاً <b id="chg">${esc(st.get('team_name') || '')}</b> 👋`; $('chg').onclick = () => { st.set('team_name',''); me(); showWho(); }; }
 async function load(){ try { STATE = Object.assign({ renders:{} }, await api({ a:'state' })); } catch(e){}
   try { REV = await (await fetch('team/review.json?' + Date.now(), { cache:'no-store' })).json(); } catch(e){ REV = []; }
-  ASSETS = await rel(); if (!OPEN) draw(); }
-function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tL').classList.toggle('on', TAB==='L'); TAB==='R' ? drawR() : drawL(); tilt(); }
+  ASSETS = await rel();
+  try { const r = await fetch(`https://api.github.com/repos/${T.REPO}/releases/tags/review`, { cache:'no-store' }); RVA = (await r.json()).assets || []; } catch(e){ RVA = []; }
+  if (!LOOKS.length) { try { LOOKS = await (await fetch('team/looks.json')).json(); } catch(e){} }
+  if (!OPEN) draw(); }
+const rdl = n => `https://github.com/${T.REPO}/releases/download/review/${encodeURIComponent(n)}`;
+function pvOf(v){ const want = v.sha ? `${v.id}__${v.sha}.pv.mp4` : null;
+  const a = want ? RVA.find(x => x.name === want) : RVA.filter(x => x.name.startsWith(v.id + '__') && x.name.endsWith('.pv.mp4')).sort((x,y) => new Date(y.created_at) - new Date(x.created_at))[0];
+  return a ? rdl(a.name) : null; }
+function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tL').classList.toggle('on', TAB==='L'); $('tP').classList.toggle('on', TAB==='P'); TAB==='R' ? drawR() : TAB==='L' ? drawL() : drawP(); tilt(); }
 function tilt(){ if (matchMedia('(hover:none)').matches) return;
   document.querySelectorAll('.card,.folder').forEach(c => { c.onmousemove = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
     c.style.transform = `rotateY(${x * 10}deg) rotateX(${-y * 8}deg) translateZ(6px)`; }; c.onmouseleave = () => c.style.transform = ''; }); }
@@ -66,18 +73,21 @@ async function render(id, b){
   else toast(r.err === 'notoken' ? 'الرندر من هنا لسه مش متفعّل — كلّم عبده' : 'ما اتبعتش، جرّب تاني');
   await load(); if (OPEN) refreshSide(); }
 function openRev(id){
-  const v = REV.find(x => x.id === id); OPEN = id;
+  const v = REV.find(x => x.id === id); OPEN = id; const pv = pvOf(v);
+  if (pv) { $('ph').innerHTML = `<video src="${pv}" ${v.cover ? `poster="${esc(v.cover)}"` : ''} controls autoplay playsinline preload="auto"></video>`; refreshSide(); $('mod').classList.add('on'); return; }
   $('ph').innerHTML = `<iframe src="${esc(v.file)}" allow="autoplay; fullscreen" title="${esc(v.title)}"></iframe>`;
   const fr = $('ph').querySelector('iframe');
   fr.onload = () => { try { const d = fr.contentDocument, s = d.createElement('style');
     s.textContent = 'html,body{background:#000!important;padding:0!important;margin:0!important;overflow:hidden!important;display:block!important;min-height:0!important}.bar{display:none!important}.reel{width:100vw!important;height:100vh!important;max-width:none!important;border-radius:0!important;margin:0!important}#palette,#pal,.pal,.ctrl,.controls,.edit-ui,[class*="swatch"],[id*="prompt"],[id*="bake"]{display:none!important}';
     d.head.appendChild(s); setTimeout(() => ctl('play'), 300); } catch(e){} };
   refreshSide(); $('mod').classList.add('on'); }
-function ctl(w){ try { const d = $('ph').querySelector('iframe').contentDocument; d.getElementById(w).click(); } catch(e){} }
+function ctl(w){ const vv = $('ph').querySelector('video'); if (vv) { if (w === 'restart') { vv.currentTime = 0; vv.play(); } else vv.paused ? vv.play() : vv.pause(); return; } try { const d = $('ph').querySelector('iframe').contentDocument; d.getElementById(w).click(); } catch(e){} }
 function refreshSide(){
   const v = REV.find(x => x.id === OPEN); if (!v) return;
   $('sd').innerHTML = `<span class="chip">${esc(v.series)}</span><h2>${esc(v.title)}</h2>
-    <div class="row"><button class="btn b-y" id="cP">⏯ تشغيل / إيقاف</button><button class="btn b-d" id="cR">↺ من الأول</button></div>${actions(v)}`;
+    <div class="row"><button class="btn b-y" id="cP">⏯ تشغيل / إيقاف</button><button class="btn b-d" id="cR">↺ من الأول</button><button class="btn b-d" id="cF">⛶ ملء الشاشة</button></div>
+    ${pvOf(v) ? '' : '<div class="note" style="margin:0">⏳ النسخة السريعة من الفيديو بتتجهز (دقايق)، ودي النسخة التفاعلية لحد ما تخلص.</div>'}${actions(v)}`;
+  $('cF').onclick = () => { const el = $('ph').querySelector('video') || $('ph').querySelector('iframe'); try { (el.requestFullscreen || el.webkitEnterFullscreen || el.webkitRequestFullscreen).call(el); } catch(e){} };
   $('cP').onclick = () => ctl('play'); $('cR').onclick = () => ctl('restart'); bind($('sd')); }
 function openVid(n, title){
   OPEN = 'vid'; $('ph').innerHTML = `<video src="${dl(n)}" controls autoplay playsinline ${asset(n.slice(0,-4) + '.jpg') ? `poster="${dl(n.slice(0,-4) + '.jpg')}"` : ''}></video>`;
@@ -104,6 +114,23 @@ function drawL(){
   $('bk').onclick = () => { FOLDER = null; draw(); };
   m.querySelectorAll('[data-v]').forEach(p => p.onclick = () => openVid(p.dataset.v, p.dataset.t));
 }
+$('tP').onclick = () => { TAB='P'; draw(); }; function drawP(){
+  const m = $('m'), my = (STATE.requests || []).slice().reverse().slice(0, 8);
+  m.innerHTML = `<div class="note">📸 اختار صورتك اللي عايز تعمل بيها الفيديو، واكتب السلسلة وأي ملاحظة، والطلب يوصل لعبده على طول.</div>
+    ${my.length ? '<h3 style="margin:0 0 10px">آخر الطلبات</h3><div class="reqs">' + my.map(r => { const l = LOOKS.find(x => x.id === r.look); return `<div class="req">${l ? `<img src="${l.f}" alt="">` : ''}<div><b>${esc(r.name)}</b> <span class="meta">${fmt(r.time)}</span><br><span class="chip">${esc(r.series)}</span><div>${esc(r.note)}</div></div></div>`; }).join('') + '</div>' : ''}
+    <div class="looks">` + LOOKS.map((l, i) => `<div class="look" data-l="${l.id}"><img src="${l.f}" alt="" loading="lazy"><span>ستايل ${i + 1}</span></div>`).join('') + '</div>';
+  m.querySelectorAll('[data-l]').forEach(d => d.onclick = () => openLook(d.dataset.l));
+}
+function openLook(id){
+  const i = LOOKS.findIndex(x => x.id === id), l = LOOKS[i]; OPEN = 'look';
+  $('ph').innerHTML = `<img src="${l.f}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:30px;display:block">`;
+  $('sd').innerHTML = `<h2>ستايل ${i + 1}</h2><label class="meta">السلسلة</label><select id="lS">${T.SERIES.map(x => `<option>${esc(x)}</option>`).join('')}</select>
+    <label class="meta">عايز إيه في الفيديو ده؟</label><textarea id="lN" placeholder="مثلاً: حلقة النهارده من السلسلة دي بالصورة دي…"></textarea>
+    <button class="btn b-y" id="lGo">📩 ابعت الطلب</button>`;
+  $('lGo').onclick = async () => { const b = $('lGo'); b.disabled = true; b.textContent = 'بيتبعت…'; let r = {};
+    try { r = await api({ a:'req', look: id, series: $('lS').value, note: $('lN').value.trim(), name: me() }); } catch(e){}
+    if (r.ok) { toast('📩 الطلب وصل لعبده'); closeM(); } else { toast('ما اتبعتش، جرّب تاني'); b.disabled = false; b.textContent = '📩 ابعت الطلب'; } };
+  $('mod').classList.add('on'); }
 $('tR').onclick = () => { TAB='R'; draw(); }; $('tL').onclick = () => { TAB='L'; FOLDER=null; draw(); };
 me(); showWho(); load();
 setInterval(() => { if (!OPEN && !document.querySelector('textarea:focus')) load(); }, 60000);
