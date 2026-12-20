@@ -182,10 +182,11 @@ body{background:#1a1a1a;font-family:'Taj',sans-serif;min-height:100vh;display:fl
   async function remix(){
     const buf = await mix(); const t = vo.currentTime, playing = !vo.paused;
     if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(new Blob([buf], {type: 'audio/wav'}));
-    vo.src = url; vo.currentTime = t; if (playing) vo.play().catch(() => {});
-    return buf;
+    const t0 = vo.currentTime, ts = performance.now(); vo.src = url;
+    await new Promise(r => { const go = () => { try { vo.currentTime = t0 + (playing ? (performance.now() - ts) / 1000 : 0); } catch (e) {} if (playing) vo.play().catch(() => {}); r(); }; vo.readyState >= 1 ? go() : vo.addEventListener('loadedmetadata', go, {once: true}); setTimeout(r, 1500); });
+    window.__mixDone = true; return buf;
   }
-  ready = remix().catch(e => console.warn('mix failed, plain voice used', e));
+  ready = remix().catch(e => console.warn('mix failed, plain voice used', e)).finally(() => { window.__mixDone = true; }); window.__mixReady = ready;
   window.__voicePeaks = async (n) => { await prep(); const step = Math.floor(VOICE.length / n), p = new Float32Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let j = i * step; j < (i + 1) * step; j += 8) m = Math.max(m, Math.abs(VOICE[j])); p[i] = m; } return p; };
   window.__setEdit = async (d) => {
     const sfxChanged = JSON.stringify(d.sfx) !== JSON.stringify(ED.sfx);
@@ -349,7 +350,7 @@ var vo=document.querySelector('audio'),vb=document.getElementById('voice-b64');i
 var dataUrl='data:audio/mpeg;base64,'+vb.textContent.trim(),P=HTMLMediaElement.prototype.play;
 function fb(){if(vo.src===dataUrl)return false;var t=vo.currentTime||0;vo.src=dataUrl;try{vo.currentTime=t}catch(e){}return true;}
 vo.addEventListener('error',function(){if(fb())P.call(vo).catch(function(){});});
-vo.play=function(){var self=this;return P.call(self).catch(function(e){if(fb())return P.call(self);throw e;});};
+vo.play=function(){var self=this;var pr=P.call(self).catch(function(e){if(fb())return P.call(self);throw e;});if(window.__mixReady&&!window.__mixDone){return pr.then(function(){self.pause();return Promise.race([window.__mixReady,new Promise(function(r){setTimeout(r,3000)})]).then(function(){return P.call(self);});});}return pr;};
 })();</script>
 </body>
 </html>
