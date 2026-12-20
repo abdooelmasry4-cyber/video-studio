@@ -4,62 +4,71 @@
   "title": "إجازات آخر السنة — الكريسماس ورأس السنة",
   "series": "الأخبار",
   "file": "review/Holidays_YearEnd_12201446.html",
-  "date": "2026-12-20T14:46+02:00"
+  "date": "2026-12-20T14:46+02:00",
+  "cover": "review/Holidays_YearEnd_12201446.jpg"
  },
  {
   "id": "Falling_Wedge_12201447",
   "title": "الحلقة 9 — الوتد الهابط",
-  "series": "شراء ولا بيع؟",
+  "series": "شرح الاستراتيجيات",
   "file": "review/Falling_Wedge_12201447.html",
-  "date": "2026-12-20T14:47+02:00"
+  "date": "2026-12-20T14:47+02:00",
+  "cover": "review/Falling_Wedge_12201447.jpg"
  },
  {
   "id": "Desc_Triangle_v2_12201552",
   "title": "الحلقة 8 — المثلث الهابط",
-  "series": "شراء ولا بيع؟",
+  "series": "شرح الاستراتيجيات",
   "file": "review/Desc_Triangle_v2_12201552.html",
-  "date": "2026-12-20T15:52+02:00"
+  "date": "2026-12-20T15:52+02:00",
+  "cover": "review/Desc_Triangle_v2_12201552.jpg"
  },
  {
   "id": "Rising_Wedge_12201606",
   "title": "الحلقة 10 — الوتد الصاعد",
-  "series": "شراء ولا بيع؟",
+  "series": "شرح الاستراتيجيات",
   "file": "review/Rising_Wedge_12201606.html",
-  "date": "2026-12-20T16:06+02:00"
+  "date": "2026-12-20T16:06+02:00",
+  "cover": "review/Rising_Wedge_12201606.jpg"
  },
  {
   "id": "Triple_Top_12201606",
   "title": "الحلقة 11 — القمة الثلاثية",
-  "series": "شراء ولا بيع؟",
+  "series": "شرح الاستراتيجيات",
   "file": "review/Triple_Top_12201606.html",
-  "date": "2026-12-20T16:06+02:00"
+  "date": "2026-12-20T16:06+02:00",
+  "cover": "review/Triple_Top_12201606.jpg"
  },
  {
   "id": "Triple_Bottom_12201606",
   "title": "الحلقة 12 — القاع الثلاثي",
-  "series": "شراء ولا بيع؟",
+  "series": "شرح الاستراتيجيات",
   "file": "review/Triple_Bottom_12201606.html",
-  "date": "2026-12-20T16:06+02:00"
+  "date": "2026-12-20T16:06+02:00",
+  "cover": "review/Triple_Bottom_12201606.jpg"
  },
  {
   "id": "Cup_Handle_12201606",
   "title": "الحلقة 13 — الكوب والعروة",
-  "series": "شراء ولا بيع؟",
+  "series": "شرح الاستراتيجيات",
   "file": "review/Cup_Handle_12201606.html",
-  "date": "2026-12-20T16:06+02:00"
+  "date": "2026-12-20T16:06+02:00",
+  "cover": "review/Cup_Handle_12201606.jpg"
  },
  {
   "id": "Bull_Pennant_12201607",
   "title": "الحلقة 14 — الراية الصاعدة",
-  "series": "شراء ولا بيع؟",
+  "series": "شرح الاستراتيجيات",
   "file": "review/Bull_Pennant_12201607.html",
-  "date": "2026-12-20T16:07+02:00"
+  "date": "2026-12-20T16:07+02:00",
+  "cover": "review/Bull_Pennant_12201607.jpg"
  },
  {
   "id": "Bear_Pennant_12201607",
   "title": "الحلقة 15 — الراية الهابطة",
-  "series": "شراء ولا بيع؟",
+  "series": "شرح الاستراتيجيات",
   "file": "review/Bear_Pennant_12201607.html",
-  "date": "2026-12-20T16:07+02:00"
+  "date": "2026-12-20T16:07+02:00",
+  "cover": "review/Bear_Pennant_12201607.jpg"
  }
 ]

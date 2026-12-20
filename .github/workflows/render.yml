@@ -3,11 +3,13 @@ on:
   push:
     paths: ['input/**.html']
   workflow_dispatch:
+    inputs:
+      review: {description: 'review page id to render (team page button)', required: false, default: ''}
 permissions:
   contents: write
   issues: write
 concurrency:
-  group: render
+  group: render-${{ github.event.inputs.review || 'main' }}
   cancel-in-progress: false
 jobs:
   plan:
@@ -18,7 +20,10 @@ jobs:
       - uses: actions/checkout@v4
         with: {ref: main}
       - id: ls
-        run: echo "files=$(ls input/*.html 2>/dev/null | xargs -n1 basename 2>/dev/null | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+        env: {R: '${{ github.event.inputs.review }}'}
+        run: |
+          if [ -n "$R" ] && [ -f "review/$R.html" ]; then echo "files=[\"$R.html\"]" >> "$GITHUB_OUTPUT"
+          else echo "files=$(ls input/*.html 2>/dev/null | xargs -n1 basename 2>/dev/null | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"; fi
 
   render:
     needs: plan
@@ -36,6 +41,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 20}
       - run: npm install && npm install --no-save ffmpeg-static@5.2.0
+      - name: Take the page from the team review folder if needed
+        env: {F: '${{ matrix.file }}'}
+        run: mkdir -p input && { [ -f "input/$F" ] || cp "review/$F" "input/$F"; }
       - name: Live progress (studio page reads this)
         env: {GH_TOKEN: '${{ github.token }}', F: '${{ matrix.file }}'}
         run: |

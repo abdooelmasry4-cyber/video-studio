@@ -1,61 +1,110 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>فريق أحمد بن علي — المراجعة والمكتبة</title><meta name="robots" content="noindex">
-<link rel="stylesheet" href="team/team.css?v=3"></head><body>
-<header><img src="team/logo.png" alt="أحمد بن علي"><h1>مساحة الفريق</h1>
-<div class="tabs"><button class="tab on" id="tR">للمراجعة</button><button class="tab" id="tL">المكتبة</button></div>
-<div class="who" id="who"></div></header>
-<main id="m"></main>
-<div class="modal" id="mod"><div class="top"><b id="modT"></b><button class="btn b-d" id="modX">✕ قفل</button></div><iframe id="modF" allow="autoplay"></iframe></div>
-<script src="team/config.js?v=3"></script><script src="team/team.js?v=3"></script>
+<title>مساحة فريق أحمد بن علي</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="team/team.css?v=5"></head><body>
+<div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
+<header><img src="team/logo.png" alt="أحمد بن علي"><h1>مساحة الفريق<small id="who"></small></h1>
+<div class="tabs"><button class="tab on" id="tR">🎬 للمراجعة</button><button class="tab" id="tL">📚 المكتبة</button></div></header>
+<main id="m"><div class="empty">⏳ بيحمّل…</div></main>
+<div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone" id="ph"></div><div class="side" id="sd"></div></div>
+<div class="toast" id="toast"></div>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=4"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, nice, fmt } = TeamLib;
-let STATE = { feedback: [], videos: {} }, REV = [], ASSETS = [], TAB = 'R', FOLDER = null;
+let STATE = { feedback: [], videos: {}, renders: {} }, REV = [], ASSETS = [], TAB = 'R', FOLDER = null, OPEN = null;
+const asset = n => ASSETS.find(a => a.name === n);
+function toast(t){ const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3200); }
 function me(){ let n = st.get('team_name'); while (!n) { n = (prompt('اكتب اسمك (مرة واحدة بس):') || '').trim(); if (n) st.set('team_name', n); } return n; }
-function showWho(){ $('who').innerHTML = `أهلاً <b id="chg">${esc(st.get('team_name') || '')}</b>`; const c = $('chg'); if (c) c.onclick = () => { st.set('team_name',''); me(); showWho(); }; }
-async function load(){ try { STATE = await api({ a:'state' }); } catch(e){ STATE = { feedback:[], videos:{} }; }
-  try { REV = await (await fetch('team/review.json?' + Date.now())).json(); } catch(e){ REV = []; }
-  ASSETS = await rel(); draw(); }
-function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tL').classList.toggle('on', TAB==='L'); TAB==='R' ? drawR() : drawL(); }
+function showWho(){ $('who').innerHTML = `أهلاً <b id="chg">${esc(st.get('team_name') || '')}</b> 👋`; $('chg').onclick = () => { st.set('team_name',''); me(); showWho(); }; }
+async function load(){ try { STATE = Object.assign({ renders:{} }, await api({ a:'state' })); } catch(e){}
+  try { REV = await (await fetch('team/review.json?' + Date.now(), { cache:'no-store' })).json(); } catch(e){ REV = []; }
+  ASSETS = await rel(); if (!OPEN) draw(); }
+function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tL').classList.toggle('on', TAB==='L'); TAB==='R' ? drawR() : drawL(); tilt(); }
+function tilt(){ if (matchMedia('(hover:none)').matches) return;
+  document.querySelectorAll('.card,.folder').forEach(c => { c.onmousemove = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    c.style.transform = `rotateY(${x * 10}deg) rotateX(${-y * 8}deg) translateZ(6px)`; }; c.onmouseleave = () => c.style.transform = ''; }); }
+const fbOf = id => (STATE.feedback || []).filter(x => x.id === id);
+function rstate(v){ const mp = v.id + '.mp4';
+  if (asset(mp)) return ['done', '✓ اترندر — في المكتبة'];
+  const r = (STATE.renders || {})[v.id];
+  if (r) return (Date.now() - new Date(r.time)) > 40 * 60e3 ? ['', '🔁 الرندر اتأخر — جرّب تاني'] : ['wait', 'بيترندر دلوقتي… (٥–١٠ دقايق)'];
+  return ['', '🎬 رندر الفيديو']; }
+function actions(v){ const f = fbOf(v.id), L = f.filter(x => x.type==='like'), E = f.filter(x => x.type==='edit'), [rc, rt] = rstate(v);
+  return `<div class="cnt"><span class="l">👍 ${L.length} تمام</span><span class="e">✏️ ${E.length} تعديل</span></div>
+    <div class="row"><button class="btn b-g" data-like="${esc(v.id)}">👍 تمام</button><button class="btn b-r" data-edit="${esc(v.id)}">✏️ تعديل</button></div>
+    <div class="ed" data-box="${esc(v.id)}" style="display:none"><textarea placeholder="اكتب التعديل هنا…"></textarea><button class="btn b-y" style="width:100%;margin-top:6px" data-send="${esc(v.id)}">إرسال التعديل</button></div>
+    <button class="btn b-rn ${rc}" data-rn="${esc(v.id)}" ${rc==='wait' ? 'disabled' : ''}>${rt}</button>
+    ${f.length ? '<div class="cms">' + f.slice().reverse().map(x => `<div class="cm ${x.type==='like'?'like':''}"><b>${esc(x.name)}</b><small>${fmt(x.time)}</small><br>${x.type==='like' ? '👍 تمام، مفيش تعديل' : esc(x.text)}</div>`).join('') + '</div>' : ''}`; }
 function drawR(){
-  const m = $('m');
-  const warn = !T.SCRIPT_URL ? '<div class="note">⚠ التعليقات لسه مش متوصلة (محتاجين نجهز جدول التعليقات).</div>' : '';
-  if (!REV.length) { m.innerHTML = warn + '<div class="empty">مفيش فيديوهات للمراجعة دلوقتي 👌</div>'; return; }
-  m.innerHTML = warn + '<div class="grid">' + REV.slice().reverse().map(v => {
-    const f = (STATE.feedback || []).filter(x => x.id === v.id);
-    const L = f.filter(x => x.type==='like'), E = f.filter(x => x.type==='edit');
-    return `<div class="card"><div class="bd">
-      <span class="chip">${esc(v.series)}</span><h3>${esc(v.title)}</h3><div class="meta">${fmt(v.date)}</div>
-      <button class="btn b-y" data-open="${esc(v.id)}">▶ شغّل الفيديو</button>
-      <div class="cnt"><span class="l">👍 ${L.length} تمام</span><span class="e">✏️ ${E.length} تعديل</span></div>
-      <div class="row"><button class="btn b-g" data-like="${esc(v.id)}">👍 تمام، مفيش تعديل</button><button class="btn b-r" data-edit="${esc(v.id)}">✏️ عندي تعديل</button></div>
-      <div id="ed-${esc(v.id)}" style="display:none"><textarea placeholder="اكتب التعديل هنا…"></textarea><button class="btn b-y" style="width:100%;margin-top:6px" data-send="${esc(v.id)}">إرسال التعديل</button></div>
-      ${f.map(x => `<div class="cm ${x.type==='like'?'like':''}"><b>${esc(x.name)}</b><small>${fmt(x.time)}</small><br>${x.type==='like' ? '👍 تمام، مفيش تعديل' : esc(x.text)}</div>`).join('')}
-    </div></div>`; }).join('') + '</div>';
-  m.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const v = REV.find(x => x.id===b.dataset.open); $('modT').textContent = v.title; $('modF').src = v.file; $('mod').classList.add('on'); });
-  m.querySelectorAll('[data-like]').forEach(b => b.onclick = async () => { b.disabled = true; await send(b.dataset.like, 'like', ''); });
-  m.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const d = $('ed-' + b.dataset.edit); d.style.display = d.style.display==='none' ? 'block' : 'none'; });
-  m.querySelectorAll('[data-send]').forEach(b => b.onclick = async () => { const t = b.previousElementSibling.value.trim(); if (!t) return; b.disabled = true; await send(b.dataset.send, 'edit', t); });
+  const m = $('m'), f = STATE.feedback || [];
+  const liked = REV.filter(v => fbOf(v.id).some(x => x.type==='like')).length, done = REV.filter(v => asset(v.id + '.mp4')).length;
+  if (!REV.length) { m.innerHTML = '<div class="empty">مفيش فيديوهات للمراجعة دلوقتي 👌</div>'; return; }
+  m.innerHTML = `<div class="hero"><div class="stat"><b>${REV.length}</b><span>فيديو للمراجعة</span></div><div class="stat"><b>${liked}</b><span>اتوافق عليه 👍</span></div><div class="stat"><b>${done}</b><span>اترندر 🎬</span></div></div>
+   <div class="grid rv">` + REV.slice().reverse().map(v => { const fb = fbOf(v.id), E = fb.filter(x => x.type==='edit').length, L = fb.filter(x => x.type==='like').length;
+    const bd = E ? '<span class="badge ed">✏️ فيه تعديل</span>' : L ? '<span class="badge ok">✓ متوافق عليه</span>' : '<span class="badge new">● جديد</span>';
+    return `<div class="card"><div class="poster" data-open="${esc(v.id)}">${bd}${v.cover ? `<img src="${esc(v.cover)}" alt="" loading="lazy">` : ''}<div class="play">▶</div></div><div class="bd">
+      <span class="chip">${esc(v.series)}</span><h3>${esc(v.title)}</h3><div class="meta">${fmt(v.date)}</div>${actions(v)}</div></div>`; }).join('') + '</div>';
+  bind(m);
 }
-async function send(id, type, text){ if (!T.SCRIPT_URL) { alert('التعليقات لسه مش متوصلة.'); return; }
-  try { await api({ a:'fb', id, type, text, name: me() }); } catch(e){ alert('حصلت مشكلة، جرب تاني.'); } await load(); }
+function bind(root){
+  root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openRev(b.dataset.open));
+  root.querySelectorAll('[data-like]').forEach(b => b.onclick = async () => { b.disabled = true; await send(b.dataset.like, 'like', ''); });
+  root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const d = root.querySelector(`[data-box="${CSS.escape(b.dataset.edit)}"]`); d.style.display = d.style.display==='none' ? 'block' : 'none'; d.querySelector('textarea').focus(); });
+  root.querySelectorAll('[data-send]').forEach(b => b.onclick = async () => { const t = b.previousElementSibling.value.trim(); if (!t) return; b.disabled = true; await send(b.dataset.send, 'edit', t); });
+  root.querySelectorAll('[data-rn]').forEach(b => b.onclick = () => render(b.dataset.rn, b));
+}
+async function send(id, type, text){
+  try { const r = await api({ a:'fb', id, type, text, name: me() }); if (!r.ok) throw 0; toast(type==='like' ? '👍 اتسجل إنه تمام' : '✏️ التعديل اتبعت'); } catch(e){ toast('حصلت مشكلة، جرّب تاني'); }
+  await load(); if (OPEN) refreshSide(); }
+async function render(id, b){
+  const v = REV.find(x => x.id === id); if (!v) return;
+  if (asset(id + '.mp4')) { closeM(); TAB = 'L'; FOLDER = v.series; draw(); return; }
+  if (!confirm('هيتبعت «' + v.title + '» لاستوديو الرندر، ولما يخلص هيظهر في المكتبة. تمام؟')) return;
+  b.disabled = true; b.className = 'btn b-rn wait'; b.textContent = 'بيتبعت…';
+  let r = {}; try { r = await api({ a:'render', id, title: v.title, series: v.series, name: me(), again: (STATE.renders || {})[id] ? '1' : '0' }); } catch(e){}
+  if (r.ok) toast(r.already ? '⏳ الفيديو ده بيترندر بالفعل' : '🎬 اتبعت للرندر — هيظهر في المكتبة بعد ٥–١٠ دقايق');
+  else toast(r.err === 'notoken' ? 'الرندر من هنا لسه مش متفعّل — كلّم عبده' : 'ما اتبعتش، جرّب تاني');
+  await load(); if (OPEN) refreshSide(); }
+function openRev(id){
+  const v = REV.find(x => x.id === id); OPEN = id;
+  $('ph').innerHTML = `<iframe src="${esc(v.file)}" allow="autoplay; fullscreen" title="${esc(v.title)}"></iframe>`;
+  const fr = $('ph').querySelector('iframe');
+  fr.onload = () => { try { const d = fr.contentDocument, s = d.createElement('style');
+    s.textContent = 'html,body{background:#000!important;padding:0!important;margin:0!important;overflow:hidden!important;display:block!important;min-height:0!important}.bar{display:none!important}.reel{width:100vw!important;height:100vh!important;max-width:none!important;border-radius:0!important;margin:0!important}#palette,#pal,.pal,.ctrl,.controls,.edit-ui,[class*="swatch"],[id*="prompt"],[id*="bake"]{display:none!important}';
+    d.head.appendChild(s); setTimeout(() => ctl('play'), 300); } catch(e){} };
+  refreshSide(); $('mod').classList.add('on'); }
+function ctl(w){ try { const d = $('ph').querySelector('iframe').contentDocument; d.getElementById(w).click(); } catch(e){} }
+function refreshSide(){
+  const v = REV.find(x => x.id === OPEN); if (!v) return;
+  $('sd').innerHTML = `<span class="chip">${esc(v.series)}</span><h2>${esc(v.title)}</h2>
+    <div class="row"><button class="btn b-y" id="cP">⏯ تشغيل / إيقاف</button><button class="btn b-d" id="cR">↺ من الأول</button></div>${actions(v)}`;
+  $('cP').onclick = () => ctl('play'); $('cR').onclick = () => ctl('restart'); bind($('sd')); }
+function openVid(n, title){
+  OPEN = 'vid'; $('ph').innerHTML = `<video src="${dl(n)}" controls autoplay playsinline ${asset(n.slice(0,-4) + '.jpg') ? `poster="${dl(n.slice(0,-4) + '.jpg')}"` : ''}></video>`;
+  $('sd').innerHTML = `<h2>${esc(title)}</h2><a class="btn b-y" href="${dl(n)}" download>⬇ تحميل الفيديو</a>`;
+  $('mod').classList.add('on'); }
+function closeM(){ $('mod').classList.remove('on'); $('ph').innerHTML = ''; OPEN = null; draw(); }
+$('modX').onclick = closeM;
 function shown(){ const V = STATE.videos || {}; return ASSETS.filter(a => a.name.endsWith('.mp4') && !a.name.endsWith('.preview.mp4') && V[a.name] && V[a.name].shown)
   .map(a => ({ a, s: V[a.name].series || 'أخرى', t: V[a.name].title || nice(a.name) })).sort((x,y) => new Date(y.a.created_at) - new Date(x.a.created_at)); }
+const jpg = n => { const j = asset(n.slice(0,-4) + '.jpg'); return j ? dl(j.name) : ''; };
 function drawL(){
-  const m = $('m'), L = shown(), by = n => ASSETS.find(a => a.name===n);
+  const m = $('m'), L = shown();
   if (!FOLDER) {
-    const S = T.SERIES.map(s => ({ s, n: L.filter(x => x.s===s).length })).filter(x => x.n);
-    m.innerHTML = S.length ? '<div class="grid">' + S.map(x => `<div class="folder" data-f="${esc(x.s)}"><div class="ic">📁</div><div><h3>${esc(x.s)}</h3><div class="meta">${x.n} فيديو</div></div></div>`).join('') + '</div>' : '<div class="empty">لسه مفيش فيديوهات في المكتبة.</div>';
+    const S = T.SERIES.map(s => ({ s, it: L.filter(x => x.s===s) })).filter(x => x.it.length);
+    m.innerHTML = S.length ? '<div class="folders">' + S.map(x => `<div class="folder" data-f="${esc(x.s)}">
+      <div class="stack">${x.it.slice(0,3).map(y => jpg(y.a.name)).filter(Boolean).map(u => `<img src="${u}" alt="" loading="lazy">`).join('') || '<div class="ic">📁</div>'}</div>
+      <h3>${esc(x.s)}</h3><div class="meta">${x.it.length} فيديو</div></div>`).join('') + '</div>' : '<div class="empty">لسه مفيش فيديوهات في المكتبة.</div>';
     m.querySelectorAll('[data-f]').forEach(d => d.onclick = () => { FOLDER = d.dataset.f; draw(); }); return; }
   const items = L.filter(x => x.s===FOLDER);
-  m.innerHTML = `<button class="btn b-d back" id="bk">→ رجوع للفولدرات</button><h2 style="margin:0 0 14px">📁 ${esc(FOLDER)}</h2><div class="grid">` + items.map(x => {
-    const base = x.a.name.slice(0,-4), pv = by(base + '.preview.mp4'), jpg = by(base + '.jpg');
-    return `<div class="card"><video class="thumb" controls playsinline preload="none" ${jpg ? `poster="${dl(jpg.name)}"` : ''} src="${dl((pv || x.a).name)}"></video>
+  m.innerHTML = `<button class="btn b-d back" id="bk">→ رجوع للفولدرات</button><h2 style="margin:0 0 16px;font-size:24px">📁 ${esc(FOLDER)} <span class="meta">(${items.length})</span></h2><div class="grid">` + items.map(x => `<div class="card">
+      <div class="poster" data-v="${esc(x.a.name)}" data-t="${esc(x.t)}">${jpg(x.a.name) ? `<img src="${jpg(x.a.name)}" alt="" loading="lazy">` : ''}<div class="play">▶</div></div>
       <div class="bd"><h3>${esc(x.t)}</h3><div class="meta">${fmt(x.a.created_at)} · ${(x.a.size/1048576).toFixed(1)} ميجا</div>
-      <a class="btn b-y" href="${dl(x.a.name)}" download>⬇ تحميل الفيديو</a></div></div>`; }).join('') + '</div>';
+      <a class="btn b-y" href="${dl(x.a.name)}" download>⬇ تحميل</a></div></div>`).join('') + '</div>';
   $('bk').onclick = () => { FOLDER = null; draw(); };
+  m.querySelectorAll('[data-v]').forEach(p => p.onclick = () => openVid(p.dataset.v, p.dataset.t));
 }
 $('tR').onclick = () => { TAB='R'; draw(); }; $('tL').onclick = () => { TAB='L'; FOLDER=null; draw(); };
-$('modX').onclick = () => { $('mod').classList.remove('on'); $('modF').src = 'about:blank'; };
-me(); showWho(); load(); setInterval(() => { if (!$('mod').classList.contains('on') && !document.querySelector('textarea:focus') && ![...document.querySelectorAll('video')].some(v => !v.paused)) load(); }, 90000);
+me(); showWho(); load();
+setInterval(() => { if (!OPEN && !document.querySelector('textarea:focus')) load(); }, 60000);
 </script></body></html>

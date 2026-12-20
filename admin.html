@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>التحكم — مكتبة الفريق</title><meta name="robots" content="noindex">
-<link rel="stylesheet" href="team/team.css?v=3"></head><body>
+<link rel="stylesheet" href="team/team.css?v=5"></head><body>
+<div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
 <header><img src="team/logo.png" alt=""><h1>لوحة التحكم (عبده بس)</h1>
 <div class="tabs" id="tabs" style="display:none"><button class="tab on" id="tA">كل الفيديوهات</button><button class="tab" id="tL">المكتبة</button></div>
 <a class="btn b-d" href="team.html" target="_blank">👀 صفحة الفريق</a></header>
 <main id="m"><div class="card"><div class="bd"><h3>اكتب الرقم السري</h3><input type="password" id="pin" inputmode="numeric"><button class="btn b-y" id="go">دخول</button><div class="meta" id="msg"></div></div></div></main>
-<div class="modal" id="mod"><div class="top"><b id="modT"></b><button class="btn b-d" id="modX">✕ قفل</button></div>
-<video id="modV" controls playsinline style="flex:1;width:100%;min-height:0;background:#000"></video></div>
-<div class="modal" id="pick"><div class="top"><b id="pickT"></b><button class="btn b-d" id="pickX">✕ قفل</button></div><div id="pickL" style="overflow:auto;padding:14px"></div></div>
-<script src="team/config.js?v=3"></script><script src="team/team.js?v=3"></script>
+<div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone"><video id="modV" controls playsinline></video></div><div class="side"><h2 id="modT"></h2></div></div>
+<div class="modal" id="pick" style="align-items:flex-start"><div style="width:100%;max-width:1100px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 id="pickT" style="margin:0"></h2><button class="btn b-d" id="pickX" style="flex:none">✕ قفل</button></div><div id="pickL"></div></div></div>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=4"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, nice, fmt } = TeamLib;
 let PIN = st.get('admin_pin') || '', STATE = { videos:{}, feedback:[] }, ASSETS = [], Q = '', TAB = 'A', FOLDER = null;
