@@ -21,7 +21,7 @@ async function load(){ try { STATE = Object.assign({ renders:{} }, await api({ a
   REV = REV.filter(v => !(STATE.hidden || {})[v.id]);
   ASSETS = await rel();
   try { const r = await fetch(`https://api.github.com/repos/${T.REPO}/releases/tags/review`, { cache:'no-store' }); RVA = (await r.json()).assets || []; } catch(e){ RVA = []; }
-  if (!LOOKS.length) { try { LOOKS = await (await fetch('team/looks.json')).json(); } catch(e){} }
+  try { LOOKS = await (await fetch('team/looks.json?' + Date.now(), { cache:'no-store' })).json(); } catch(e){}
   if (!OPEN) draw(); }
 const rdl = n => `https://github.com/${T.REPO}/releases/download/review/${encodeURIComponent(n)}`;
 function pvOf(v){ const want = v.sha ? `${v.id}__${v.sha}.pv.mp4` : null;
@@ -123,7 +123,7 @@ $('tP').onclick = () => { TAB='P'; draw(); }; function drawP(){
   const m = $('m'), my = (STATE.requests || []).slice().reverse().slice(0, 8);
   m.innerHTML = `<div class="note">📸 اختار صورتك اللي عايز تعمل بيها الفيديو، واكتب السلسلة وأي ملاحظة، والطلب يوصل لعبده على طول.</div>
     ${my.length ? '<h3 style="margin:0 0 10px">آخر الطلبات</h3><div class="reqs">' + my.map(r => { const l = LOOKS.find(x => x.id === r.look); return `<div class="req">${l ? `<img src="${l.f}" alt="">` : ''}<div><b>${esc(r.name)}</b> <span class="meta">${fmt(r.time)}</span><br><span class="chip">${esc(r.series)}</span><div>${esc(r.note)}</div></div></div>`; }).join('') + '</div>' : ''}
-    <div class="looks">` + LOOKS.map((l, i) => `<div class="look" data-l="${l.id}"><img src="${l.f}" alt="" loading="lazy"><span>ستايل ${i + 1}</span></div>`).join('') + '</div>';
+    <div class="looks">` + LOOKS.map((l, i) => HID()['look_' + l.id] ? '' : `<div class="look" data-l="${l.id}"><img src="${l.f}" alt="" loading="lazy"><span>ستايل ${i + 1}</span></div>`).reverse().join('') + '</div>';
   m.querySelectorAll('[data-l]').forEach(d => d.onclick = () => openLook(d.dataset.l));
 }
 function openLook(id){

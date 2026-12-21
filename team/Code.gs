@@ -110,6 +110,7 @@ function putFile_(path, b64, msg) {
 function doPost(e) {
   let p; try { p = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, err: 'json' }); }
   if (p.pin !== ADMIN_PIN) return out_({ ok: false, err: 'pin' });
+  if (p.a === 'ladd') return addLook_(p);
   if (p.a !== 'radd') return out_({ ok: false });
   const id = String(p.id || ''); if (!/^[A-Za-z0-9_-]{3,120}$/.test(id) || !p.html) return out_({ ok: false, err: 'id' });
   let c = putFile_('review/' + id + '.html', p.html, 'review (admin): ' + id);
@@ -127,5 +128,21 @@ function doPost(e) {
     Utilities.sleep(1500);
   }
   return out_({ ok: false, err: 'rj put' });
+}
+// إضافة صورة لأحمد من صفحة التحكم
+function addLook_(p) {
+  const id = String(p.id || ''); if (!/^up_[A-Za-z0-9_-]{3,60}$/.test(id) || !p.img) return out_({ ok: false, err: 'id' });
+  const f = 'team/looks/' + id + '.jpg', c = putFile_(f, p.img, 'look add: ' + id);
+  if (c !== 200 && c !== 201) return out_({ ok: false, err: 'img ' + c });
+  for (let k = 0; k < 3; k++) {
+    const rj = gh_('team/looks.json'); if (rj.code !== 200) return out_({ ok: false, err: 'lj ' + rj.code });
+    const L = JSON.parse(Utilities.newBlob(Utilities.base64Decode(rj.j.content.replace(/\n/g, ''))).getDataAsString('UTF-8')).filter(v => v.id !== id);
+    L.push({ id: id, f: f, name: clean_(p.name, 80), type: 'upload', w: Number(p.w) || 0, h: Number(p.h) || 0 });
+    const b64 = Utilities.base64Encode(Utilities.newBlob(JSON.stringify(L, null, 1), 'application/json').getBytes());
+    const r = gh_('team/looks.json', 'put', { message: 'look add: ' + id, content: b64, sha: rj.j.sha, branch: 'main' });
+    if (r.code === 200 || r.code === 201) return out_({ ok: true, id: id, f: f });
+    Utilities.sleep(1500);
+  }
+  return out_({ ok: false, err: 'lj put' });
 }
 function authorizeGithub() { UrlFetchApp.fetch('https://api.github.com'); }
