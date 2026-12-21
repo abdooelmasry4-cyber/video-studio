@@ -1,0 +1,32 @@
+name: Library index (list of rendered files for the team pages)
+on:
+  workflow_run:
+    workflows: ['Render videos', 'Review previews (smooth MP4 for the team page)']
+    types: [completed]
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: library-index
+  cancel-in-progress: false
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -e
+          for t in videos review; do
+            gh release view $t --json assets -q '[.assets[]|{name,created_at:.createdAt}]' > $t.tmp
+          done
+          jq -cn --slurpfile v videos.tmp --slurpfile r review.tmp '{videos:$v[0],review:$r[0]}' > team/assets.json
+          rm -f videos.tmp review.tmp
+          git config user.name "render-bot"; git config user.email "render-bot@users.noreply.github.com"
+          git add team/assets.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "library index"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 4; done; exit 1

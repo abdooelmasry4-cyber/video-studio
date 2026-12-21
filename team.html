@@ -8,7 +8,7 @@
 <main id="m"><div class="empty">⏳ بيحمّل…</div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone" id="ph"></div><div class="side" id="sd"></div></div>
 <div class="toast" id="toast"></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=4"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=6"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, nice, fmt } = TeamLib;
 let STATE = { feedback: [], videos: {}, renders: {}, requests: [] }, REV = [], ASSETS = [], RVA = [], LOOKS = [], PICK = null, TAB = 'R', FOLDER = null, OPEN = null;
@@ -20,7 +20,7 @@ async function load(){ try { STATE = Object.assign({ renders:{} }, await api({ a
   try { REV = await (await fetch('team/review.json?' + Date.now(), { cache:'no-store' })).json(); } catch(e){ REV = []; }
   REV = REV.filter(v => !(STATE.hidden || {})[v.id]);
   ASSETS = await rel();
-  try { const r = await fetch(`https://api.github.com/repos/${T.REPO}/releases/tags/review`, { cache:'no-store' }); RVA = (await r.json()).assets || []; } catch(e){ RVA = []; }
+  RVA = await rel('review');
   try { LOOKS = await (await fetch('team/looks.json?' + Date.now(), { cache:'no-store' })).json(); } catch(e){}
   if (!OPEN) draw(); }
 const rdl = n => `https://github.com/${T.REPO}/releases/download/review/${encodeURIComponent(n)}`;
@@ -34,6 +34,7 @@ function tilt(){ if (matchMedia('(hover:none)').matches) return;
 const fbOf = id => (STATE.feedback || []).filter(x => x.id === id);
 function rstate(v){ const mp = v.id + '.mp4';
   if (asset(mp)) return ['done', '✓ اترندر — في المكتبة'];
+  if (!ASSETS.length) return ['wait', '⏳ بيحمّل…'];
   const r = (STATE.renders || {})[v.id];
   if (r) return (Date.now() - new Date(r.time)) > 40 * 60e3 ? ['', '🔁 الرندر اتأخر — جرّب تاني'] : ['wait', 'بيترندر دلوقتي… (٥–١٠ دقايق)'];
   return ['', '🎬 رندر الفيديو']; }
