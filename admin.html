@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>التحكم — مكتبة الفريق</title><meta name="robots" content="noindex"><link rel="manifest" href="admin.webmanifest"><meta name="theme-color" content="#06070a"><link rel="apple-touch-icon" href="team/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="تحكم عبده">
-<link rel="stylesheet" href="team/team.css?v=5"></head><body>
+<link rel="stylesheet" href="team/team.css?v=7"></head><body>
 <div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
 <header><img src="team/logo.png" alt=""><h1>لوحة التحكم (عبده بس)</h1>
-<div class="tabs" id="tabs" style="display:none"><button class="tab on" id="tA">كل الفيديوهات</button><button class="tab" id="tL">المكتبة</button><button class="tab" id="tQ">📩 طلبات أحمد <b id="qn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button></div>
+<div class="tabs" id="tabs" style="display:none"><button class="tab on" id="tR">🎬 المراجعة <b id="rn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button><button class="tab" id="tA">كل الفيديوهات</button><button class="tab" id="tL">المكتبة</button><button class="tab" id="tQ">📩 طلبات أحمد <b id="qn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button></div>
 <a class="btn b-d" href="team.html" target="_blank">👀 صفحة الفريق</a></header>
 <main id="m"><div class="card"><div class="bd"><h3>اكتب الرقم السري</h3><input type="password" id="pin" inputmode="numeric"><button class="btn b-y" id="go">دخول</button><div class="meta" id="msg"></div></div></div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone"><video id="modV" controls playsinline></video></div><div class="side"><h2 id="modT"></h2></div></div>
@@ -12,10 +12,10 @@
 <script src="team/config.js?v=4"></script><script src="team/team.js?v=4"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, nice, fmt } = TeamLib;
-let PIN = st.get('admin_pin') || '', STATE = { videos:{}, feedback:[] }, ASSETS = [], Q = '', TAB = 'A', FOLDER = null;
+let PIN = st.get('admin_pin') || '', STATE = { videos:{}, feedback:[] }, ASSETS = [], Q = '', TAB = 'R', FOLDER = null, REV = [];
 async function login(p){ if (!T.SCRIPT_URL) { $('msg').textContent = 'لسه محتاجين نجهز الجدول ونحط رابطه.'; return; }
   const r = await api({ a:'check', pin:p }); if (!r.ok) { $('msg').textContent = 'الرقم غلط'; return; } PIN = p; st.set('admin_pin', p); $('tabs').style.display = 'flex'; await load(); }
-async function load(){ STATE = await api({ a:'state' }); ASSETS = await rel(); draw(); }
+async function load(){ STATE = await api({ a:'state' }); ASSETS = await rel(); try { REV = await (await fetch('team/review.json?' + Date.now(), { cache:'no-store' })).json(); } catch(e){ REV = []; } draw(); }
 const mp4s = () => ASSETS.filter(a => a.name.endsWith('.mp4') && !a.name.endsWith('.preview.mp4')).sort((x,y) => new Date(y.created_at) - new Date(x.created_at));
 const jpgOf = n => ASSETS.find(x => x.name === n.slice(0,-4) + '.jpg');
 const V = () => STATE.videos || {};
@@ -23,10 +23,11 @@ const titleOf = n => V()[n]?.title || nice(n);
 function play(n){ $('modT').textContent = titleOf(n); $('modV').src = dl(n); $('mod').classList.add('on'); $('modV').play().catch(()=>{}); }
 $('modX').onclick = () => { $('modV').pause(); $('modV').removeAttribute('src'); $('modV').load(); $('mod').classList.remove('on'); };
 $('pickX').onclick = () => $('pick').classList.remove('on');
-function draw(){ $('tA').classList.toggle('on', TAB==='A'); $('tL').classList.toggle('on', TAB==='L'); $('tQ').classList.toggle('on', TAB==='Q'); badge(); TAB==='A' ? drawA() : TAB==='L' ? drawL() : drawQ(); }
+function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tA').classList.toggle('on', TAB==='A'); $('tL').classList.toggle('on', TAB==='L'); $('tQ').classList.toggle('on', TAB==='Q'); badge(); TAB==='R' ? drawR() : TAB==='A' ? drawA() : TAB==='L' ? drawL() : drawQ(); }
 let LOOKS = []; fetch('team/looks.json').then(r => r.json()).then(j => { LOOKS = j; if (TAB==='Q') draw(); }).catch(() => {});
 const REQ = () => (STATE.requests || []).slice().reverse();
-function badge(){ const seen = +(st.get('req_seen') || 0), n = REQ().filter(r => new Date(r.time) > seen).length; $('qn').style.display = n ? 'inline' : 'none'; $('qn').textContent = n; }
+function badge(){ const op = (STATE.feedback || []).filter(x => x.type==='edit' && x.status!=='done' && !(STATE.hidden||{})[x.id]).length; $('rn').style.display = op ? 'inline' : 'none'; $('rn').textContent = op;
+  const seen = +(st.get('req_seen') || 0), n = REQ().filter(r => new Date(r.time) > seen).length; $('qn').style.display = n ? 'inline' : 'none'; $('qn').textContent = n; }
 function drawQ(){
   const seen = +(st.get('req_seen') || 0), L = REQ();
   $('m').innerHTML = L.length ? '<div class="grid">' + L.map(r => { const i = LOOKS.findIndex(x => x.id === r.look), l = LOOKS[i], nw = new Date(r.time) > seen;
@@ -34,6 +35,60 @@ function drawQ(){
       <span class="chip">${esc(r.series || '')}</span><h3>${esc(r.name)} — ستايل ${i + 1}</h3><div class="meta">${new Date(r.time).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})}</div>
       <div class="cm">${esc(r.note || '(من غير ملاحظة)')}</div>${l ? `<a class="btn b-d" href="${l.f}" download>⬇ تحميل الصورة</a>` : ''}</div></div>`; }).join('') + '</div>' : '<div class="empty">لسه مفيش طلبات.</div>';
   st.set('req_seen', String(Date.now())); setTimeout(badge, 50);
+}
+
+const HID = () => STATE.hidden || {};
+const FB = id => (STATE.feedback || []).filter(x => x.id === id);
+function cmA(x, f){ const R = f.filter(y => y.type==='reply' && +y.ref === +x.row);
+  return `<div class="cm ${x.type==='like'?'like':''} ${x.status==='done'?'done':''}"><b>${esc(x.name)}</b><small>${fmt(x.time)}</small>${x.status==='done' ? '<span class="dn">✅ اتعمل</span>' : ''}<br>${x.type==='like' ? '👍 تمام، مفيش تعديل' : esc(x.text)}`
+   + R.map(y => `<div class="rp"><b>↩ ${esc(y.name)}</b><small>${fmt(y.time)}</small> <a href="#" data-del="${y.row}" style="color:var(--mu);font-size:11px">مسح</a><br>${esc(y.text)}</div>`).join('')
+   + (x.type==='edit' ? `<div class="row" style="margin-top:6px;gap:6px"><input type="text" placeholder="اكتب رد…" data-ri="${x.row}" style="flex:1;min-width:0"><button class="btn b-y" style="flex:none;padding:6px 10px" data-rp="${x.row}">رد</button></div>
+     <div class="row" style="margin-top:6px;gap:6px"><button class="btn ${x.status==='done'?'b-d':'b-g'}" style="padding:6px 10px" data-dn="${x.row}" data-v="${x.status==='done'?'0':'1'}">${x.status==='done'?'↩ لسه متعملش':'✅ اتعمل التعديل'}</button><button class="btn b-d" style="flex:none;padding:6px 10px" data-del="${x.row}">🗑</button></div>` : `<div style="text-align:left"><a href="#" data-del="${x.row}" style="color:var(--mu);font-size:11px">مسح</a></div>`) + '</div>'; }
+function drawR(){
+  const L = REV.slice().reverse();
+  $('m').innerHTML = `<div class="card" style="margin-bottom:16px"><div class="bd"><h3>➕ ضيف فيديو لصفحة المراجعة</h3>
+     <input type="file" id="aF" accept=".html,text/html"><input type="text" id="aT" placeholder="اسم الفيديو"><select id="aS">${opts('الأخبار')}</select>
+     <button class="btn b-g" id="aGo">ارفعه للمراجعة</button><div class="meta" id="aM"></div></div></div>
+   <div class="note">«شيل من المراجعة» بيخفي الفيديو عن الفريق على طول، وتقدر ترجّعه في أي وقت. ردودك على التعديلات بتظهر للفريق تحت التعديل نفسه.</div>
+   <div class="grid">` + L.map(v => { const f = FB(v.id), h = HID()[v.id], op = f.filter(x => x.type==='edit' && x.status!=='done').length;
+    return `<div class="card" style="${h ? 'opacity:.55' : ''}">${v.cover ? `<img class="thumb" style="max-height:220px" src="${esc(v.cover)}" alt="" loading="lazy">` : ''}<div class="bd">
+      <span class="chip">${esc(v.series)}</span>${h ? ' <span class="chip" style="background:var(--r);color:#fff">مخفي</span>' : ''}${op ? ` <span class="chip" style="background:var(--y);color:#111">✏️ ${op} تعديل مستني</span>` : ''}
+      <h3>${esc(v.title)}</h3><div class="meta">${fmt(v.date)}</div>
+      <div class="row"><a class="btn b-y" href="${esc(v.file)}" target="_blank">▶ افتح</a><button class="btn ${h ? 'b-g' : 'b-r'}" data-h="${esc(v.id)}" data-hv="${h ? '0' : '1'}">${h ? '↩ رجّعه للمراجعة' : '🗑 شيله من المراجعة'}</button></div>
+      ${f.length ? '<div class="cms" style="max-height:none">' + f.filter(x => x.type!=='reply').reverse().map(x => cmA(x, f)).join('') + '</div>' : '<div class="meta">لسه مفيش تعليقات.</div>'}</div></div>`; }).join('') + '</div>';
+  const m = $('m');
+  m.querySelectorAll('[data-h]').forEach(b => b.onclick = async () => { b.disabled = true; if (await act({ a:'rhide', id:b.dataset.h, h:b.dataset.hv })) { STATE.hidden = Object.assign({}, HID(), { [b.dataset.h]: b.dataset.hv === '1' }); if (b.dataset.hv !== '1') delete STATE.hidden[b.dataset.h]; draw(); } });
+  m.querySelectorAll('[data-rp]').forEach(b => b.onclick = async () => { const i = m.querySelector(`[data-ri="${b.dataset.rp}"]`), t = i.value.trim(); if (!t) return; b.disabled = true; if (await act({ a:'reply', ref:b.dataset.rp, text:t, name:'عبده' })) await reload(); });
+  m.querySelectorAll('[data-ri]').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') m.querySelector(`[data-rp="${i.dataset.ri}"]`).click(); });
+  m.querySelectorAll('[data-dn]').forEach(b => b.onclick = async () => { b.disabled = true; if (await act({ a:'done', ref:b.dataset.dn, v:b.dataset.v })) await reload(); });
+  m.querySelectorAll('[data-del]').forEach(b => b.onclick = async e => { e.preventDefault(); if (!confirm('تمسح التعليق ده؟')) return; if (await act({ a:'fbdel', ref:b.dataset.del })) await reload(); });
+  $('aGo').onclick = addRev;
+}
+async function act(o){ let r; try { r = await api(Object.assign({ pin:PIN }, o)); } catch(e){ r = {}; } if (!r.ok) { alert('ما اتسجلش — جرب تاني (لو أول مرة: لازم تحدّث كود الجدول)'); return false; } return true; }
+async function reload(){ try { STATE = await api({ a:'state' }); } catch(e){} draw(); }
+const b64u8 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+async function addRev(){
+  const F = $('aF').files[0], title = $('aT').value.trim(), series = $('aS').value, M = $('aM');
+  if (!F || !title) { M.textContent = 'اختار ملف HTML واكتب اسم الفيديو.'; return; }
+  $('aGo').disabled = true; M.textContent = '⏳ بيتجهز…';
+  try {
+    let s = await F.text();
+    s = s.replace(/<meta name="(series|video-title)"[^>]*>\s*/g, '');
+    const e2 = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const meta = `<meta name="series" content="${e2(series)}"><meta name="video-title" content="${e2(title)}">`;
+    s = s.includes('<head>') ? s.replace('<head>', '<head>' + meta) : meta + s;
+    const u = new TextEncoder().encode(s), h = new Uint8Array(await crypto.subtle.digest('SHA-256', u));
+    const sha = [...h.slice(0, 4)].map(x => x.toString(16).padStart(2, '0')).join('');
+    const cv = (s.match(/<script type="text\/plain" id="thumb-b64">([A-Za-z0-9+\/=\s]+)<\/script>/) || [])[1] || '';
+    const d = new Date(), p2 = n => String(n).padStart(2, '0');
+    const id = (F.name.replace(/\.html?$/i, '').replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'video') + '_' + p2(d.getMonth() + 1) + p2(d.getDate()) + p2(d.getHours()) + p2(d.getMinutes());
+    M.textContent = '⏳ بيترفع (' + Math.round(u.length / 1048576) + ' ميجا)… استنى دقيقة';
+    const r = await (await fetch(T.SCRIPT_URL, { method:'POST', body: JSON.stringify({ a:'radd', pin:PIN, id, title, series, sha, html: b64u8(u), cover: cv.replace(/\s+/g, '') }) })).json();
+    if (!r.ok) throw new Error(r.err || 'x');
+    M.textContent = '✅ اترفع! هيظهر في المراجعة خلال دقيقة، ونسخة الـ MP4 خلال كام دقيقة.';
+    REV.push({ id, sha, title, series, file: 'review/' + id + '.html', cover: cv ? 'review/' + id + '.jpg' : '', date: d.toISOString() });
+    setTimeout(draw, 2500);
+  } catch(e){ M.textContent = '❌ ما اترفعش (' + e.message + ') — لو أول مرة: لازم تحدّث كود الجدول.'; $('aGo').disabled = false; }
 }
 const opts = s => T.SERIES.map(x => `<option ${x===s?'selected':''}>${esc(x)}</option>`).join('');
 function drawA(){
@@ -93,7 +148,7 @@ async function set(name, o){ let r; try { r = await api(Object.assign({ a:'set',
   const v = STATE.videos[name] = Object.assign(STATE.videos[name] || {}, {});
   if (o.series !== undefined) v.series = o.series; if (o.title !== undefined) v.title = o.title; if (o.shown !== undefined) v.shown = o.shown === '1';
   draw(); return true; }
-$('tQ').onclick = () => { TAB='Q'; draw(); }; setInterval(async () => { if (!PIN) return; try { STATE = await api({ a:'state' }); badge(); } catch(e){} }, 60000);
+$('tQ').onclick = () => { TAB='Q'; draw(); }; $('tR').onclick = () => { TAB='R'; draw(); }; setInterval(async () => { if (!PIN) return; try { STATE = await api({ a:'state' }); badge(); } catch(e){} }, 60000);
 $('tA').onclick = () => { TAB='A'; draw(); }; $('tL').onclick = () => { TAB='L'; FOLDER=null; draw(); };
 $('go').onclick = () => login($('pin').value.trim());
 if (PIN) login(PIN);

@@ -22,10 +22,11 @@ function upsert_(vd, name, series, shown, title) {
 }
 function doGet(e) {
   const p = e.parameter || {}, a = p.a || 'state';
-  const fb = sh_('feedback', ['time', 'id', 'name', 'type', 'text']);
+  const fb = sh_('feedback', ['time', 'id', 'name', 'type', 'text', 'status', 'ref']);
   const vd = sh_('videos', ['name', 'series', 'shown', 'title']);
   const rn = sh_('renders', ['time', 'id', 'by']);
   const rq = sh_('requests', ['time', 'name', 'look', 'series', 'note']);
+  const rh = sh_('review', ['id', 'hidden']);
   if (a === 'fb') {
     const type = p.type === 'like' ? 'like' : 'edit';
     if (!p.id || !p.name) return out_({ ok: false });
@@ -53,6 +54,20 @@ function doGet(e) {
     upsert_(vd, id + '.mp4', clean_(p.series, 60), true, clean_(p.title, 120));
     return out_({ ok: true });
   }
+  if (a === 'reply' || a === 'done' || a === 'fbdel') {
+    if (p.pin !== ADMIN_PIN) return out_({ ok: false, err: 'pin' });
+    const ref = parseInt(p.ref, 10); if (!(ref > 1)) return out_({ ok: false });
+    if (a === 'reply') { const row = fb.getRange(ref, 1, 1, 2).getValues()[0];
+      fb.appendRow([new Date(), row[1], clean_(p.name || 'عبده', 40), 'reply', clean_(p.text, 1000), '', ref]); }
+    else fb.getRange(ref, 6).setValue(a === 'done' ? (p.v === '0' ? '' : 'done') : 'del');
+    return out_({ ok: true });
+  }
+  if (a === 'rhide') {
+    if (p.pin !== ADMIN_PIN) return out_({ ok: false, err: 'pin' });
+    const id = clean_(p.id, 120), rows = rh.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) if (rows[i][0] === id) { rh.getRange(i + 1, 2).setValue(p.h === '1'); return out_({ ok: true }); }
+    rh.appendRow([id, p.h === '1']); return out_({ ok: true });
+  }
   if (a === 'check') return out_({ ok: p.pin === ADMIN_PIN });
   if (a === 'set' || a === 'auto') {
     if (a === 'set' && p.pin !== ADMIN_PIN) return out_({ ok: false, err: 'pin' });
@@ -68,11 +83,49 @@ function doGet(e) {
     vd.appendRow([name, clean_(p.series, 60), a === 'set' && p.shown === '1', clean_(p.title, 120)]);
     return out_({ ok: true });
   }
-  const f = fb.getDataRange().getValues().slice(1).map(r => ({ time: r[0], id: r[1], name: r[2], type: r[3], text: r[4] }));
+  const f = fb.getDataRange().getValues().slice(1).map((r, i) => ({ row: i + 2, time: r[0], id: r[1], name: r[2], type: r[3], text: r[4], status: r[5] || '', ref: r[6] || '' })).filter(x => x.status !== 'del');
+  const H = {}; rh.getDataRange().getValues().slice(1).forEach(r => { if (r[1] === true) H[r[0]] = true; });
   const v = {};
   vd.getDataRange().getValues().slice(1).forEach(r => { v[r[0]] = { series: r[1], shown: r[2] === true, title: r[3] }; });
   const R = {};
   rn.getDataRange().getValues().slice(1).forEach(r => { R[r[1]] = { time: r[0], by: r[2] }; });
   const Q = rq.getDataRange().getValues().slice(1).map(r => ({ time: r[0], name: r[1], look: r[2], series: r[3], note: r[4] }));
-  return out_({ ok: true, feedback: f, videos: v, renders: R, requests: Q });
+  return out_({ ok: true, feedback: f, videos: v, renders: R, requests: Q, hidden: H });
 }
+
+// إضافة فيديو للمراجعة من صفحة التحكم (بيرفع الصفحة على GitHub)
+function gh_(path, method, body) {
+  const tok = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
+  const o = { method: method || 'get', muteHttpExceptions: true, contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' } };
+  if (body) o.payload = JSON.stringify(body);
+  const r = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + '/contents/' + path, o);
+  return { code: r.getResponseCode(), j: (() => { try { return JSON.parse(r.getContentText()); } catch (e) { return {}; } })() };
+}
+function putFile_(path, b64, msg) {
+  const old = gh_(path); const body = { message: msg, content: b64, branch: 'main' };
+  if (old.code === 200 && old.j.sha) body.sha = old.j.sha;
+  return gh_(path, 'put', body).code;
+}
+function doPost(e) {
+  let p; try { p = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, err: 'json' }); }
+  if (p.pin !== ADMIN_PIN) return out_({ ok: false, err: 'pin' });
+  if (p.a !== 'radd') return out_({ ok: false });
+  const id = String(p.id || ''); if (!/^[A-Za-z0-9_-]{3,120}$/.test(id) || !p.html) return out_({ ok: false, err: 'id' });
+  let c = putFile_('review/' + id + '.html', p.html, 'review (admin): ' + id);
+  if (c !== 200 && c !== 201) return out_({ ok: false, err: 'html ' + c });
+  let cover = '';
+  if (p.cover) { c = putFile_('review/' + id + '.jpg', p.cover, 'cover ' + id); if (c === 200 || c === 201) cover = 'review/' + id + '.jpg'; }
+  for (let k = 0; k < 3; k++) {
+    const rj = gh_('team/review.json'); if (rj.code !== 200) return out_({ ok: false, err: 'rj ' + rj.code });
+    const L = JSON.parse(Utilities.newBlob(Utilities.base64Decode(rj.j.content.replace(/\n/g, ''))).getDataAsString('UTF-8')).filter(v => v.id !== id);
+    L.push({ id: id, sha: String(p.sha || ''), title: clean_(p.title, 120), series: clean_(p.series, 60), file: 'review/' + id + '.html', cover: cover,
+      date: Utilities.formatDate(new Date(), 'Africa/Cairo', "yyyy-MM-dd'T'HH:mm") + '+02:00' });
+    const b64 = Utilities.base64Encode(Utilities.newBlob(JSON.stringify(L, null, 1), 'application/json').getBytes());
+    const r = gh_('team/review.json', 'put', { message: 'review add: ' + id, content: b64, sha: rj.j.sha, branch: 'main' });
+    if (r.code === 200 || r.code === 201) return out_({ ok: true, id: id });
+    Utilities.sleep(1500);
+  }
+  return out_({ ok: false, err: 'rj put' });
+}
+function authorizeGithub() { UrlFetchApp.fetch('https://api.github.com'); }

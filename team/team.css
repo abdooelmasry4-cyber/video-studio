@@ -101,3 +101,6 @@ select,input[type=password],input[type=text]{background:rgba(0,0,0,.4);color:var
 .side select,.side textarea{width:100%}
 @media (max-width:600px){.looks{grid-template-columns:repeat(3,1fr);gap:8px}.tab{padding:8px 12px;font-size:13px}}
 @media (max-width:600px){.modal .phone{height:auto;width:100%;max-height:78dvh;aspect-ratio:9/16;width:min(100%,calc(78dvh*9/16))}}
+
+.cm .dn{float:left;background:rgba(34,211,166,.18);color:#22D3A6;border-radius:20px;padding:0 8px;font-size:12px;font-weight:800}.cm.done{opacity:.8}
+.rp{margin-top:6px;border-inline-start:3px solid var(--y);padding:4px 10px;background:rgba(245,197,24,.07);border-radius:8px}.rp b{color:#fff!important}

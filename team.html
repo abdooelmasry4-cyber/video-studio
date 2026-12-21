@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مساحة فريق أحمد بن علي</title><meta name="robots" content="noindex"><link rel="manifest" href="team.webmanifest"><meta name="theme-color" content="#06070a"><link rel="apple-touch-icon" href="team/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="فريق أحمد">
-<link rel="stylesheet" href="team/team.css?v=6"></head><body>
+<link rel="stylesheet" href="team/team.css?v=7"></head><body>
 <div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
 <header><img src="team/logo.png" alt="أحمد بن علي"><h1>مساحة الفريق<small id="who"></small></h1>
 <div class="tabs"><button class="tab on" id="tR">🎬 للمراجعة</button><button class="tab" id="tL">📚 المكتبة</button><button class="tab" id="tP">📸 صور أحمد</button></div></header>
@@ -18,6 +18,7 @@ function me(){ let n = st.get('team_name'); while (!n) { n = (prompt('اكتب �
 function showWho(){ $('who').innerHTML = `أهلاً <b id="chg">${esc(st.get('team_name') || '')}</b> 👋`; $('chg').onclick = () => { st.set('team_name',''); me(); showWho(); }; }
 async function load(){ try { STATE = Object.assign({ renders:{} }, await api({ a:'state' })); } catch(e){}
   try { REV = await (await fetch('team/review.json?' + Date.now(), { cache:'no-store' })).json(); } catch(e){ REV = []; }
+  REV = REV.filter(v => !(STATE.hidden || {})[v.id]);
   ASSETS = await rel();
   try { const r = await fetch(`https://api.github.com/repos/${T.REPO}/releases/tags/review`, { cache:'no-store' }); RVA = (await r.json()).assets || []; } catch(e){ RVA = []; }
   if (!LOOKS.length) { try { LOOKS = await (await fetch('team/looks.json')).json(); } catch(e){} }
@@ -41,7 +42,11 @@ function actions(v){ const f = fbOf(v.id), L = f.filter(x => x.type==='like'), E
     <div class="row"><button class="btn b-g" data-like="${esc(v.id)}">👍 تمام</button><button class="btn b-r" data-edit="${esc(v.id)}">✏️ تعديل</button></div>
     <div class="ed" data-box="${esc(v.id)}" style="display:none"><textarea placeholder="اكتب التعديل هنا…"></textarea><button class="btn b-y" style="width:100%;margin-top:6px" data-send="${esc(v.id)}">إرسال التعديل</button></div>
     <button class="btn b-rn ${rc}" data-rn="${esc(v.id)}" ${rc==='wait' ? 'disabled' : ''}>${rt}</button>
-    ${f.length ? '<div class="cms">' + f.slice().reverse().map(x => `<div class="cm ${x.type==='like'?'like':''}"><b>${esc(x.name)}</b><small>${fmt(x.time)}</small><br>${x.type==='like' ? '👍 تمام، مفيش تعديل' : esc(x.text)}</div>`).join('') + '</div>' : ''}`; }
+    ${f.length ? '<div class="cms">' + f.filter(x => x.type!=='reply').reverse().map(x => cmHTML(x, f)).join('') + '</div>' : ''}`; }
+function cmHTML(x, f){ const R = f.filter(y => y.type==='reply' && +y.ref === +x.row);
+  return `<div class="cm ${x.type==='like'?'like':''} ${x.status==='done'?'done':''}"><b>${esc(x.name)}</b><small>${fmt(x.time)}</small>${x.status==='done' ? '<span class="dn">✅ اتعمل</span>' : ''}<br>${x.type==='like' ? '👍 تمام، مفيش تعديل' : esc(x.text)}`
+   + R.map(y => `<div class="rp"><b>↩ ${esc(y.name)}</b><small>${fmt(y.time)}</small><br>${esc(y.text)}</div>`).join('') + '</div>'; }
+const HID = () => STATE.hidden || {};
 function drawR(){
   const m = $('m'), f = STATE.feedback || [];
   const liked = REV.filter(v => fbOf(v.id).some(x => x.type==='like')).length, done = REV.filter(v => asset(v.id + '.mp4')).length;
