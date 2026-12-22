@@ -22,7 +22,11 @@ const rel = async (tag = 'videos') => {
   const m = new Map(live.a.map(x => [x.name, x])); base.forEach(x => m.set(x.name, x)); return [...m.values()];
 };
 const dl = n => `https://github.com/${T.REPO}/releases/download/videos/${encodeURIComponent(n)}`;
+// الآيفون بيرفض روابط ملفات جيت هاب (بتتبعت كملف تحميل)، فالفيديو بيتشغل من الموقع نفسه (مجلد pv) والرابط القديم احتياطي
+const srcs = n => { const pv = (IDX && IDX.pv) || [], tag = n.endsWith('.pv.mp4') ? 'review' : 'videos', c = tag === 'review' ? [n] : [n.replace(/\.mp4$/, '.preview.mp4'), n];
+  const L = c.filter(x => pv.includes(x)).map(x => 'pv/' + encodeURIComponent(x)); L.push(`https://github.com/${T.REPO}/releases/download/${tag}/${encodeURIComponent(n)}`); return L; };
+const mount = (v, n, fail) => { const L = srcs(n); let i = 0; v.playsInline = true; v.onerror = () => { if (++i < L.length) { v.src = L[i]; v.load(); v.play().catch(()=>{}); } else if (fail) { v.onerror = null; fail(); } }; v.src = L[0]; v.play().catch(()=>{}); };
 const nice = n => n.replace(/\.mp4$/,'').replace(/_edit_\d{12}$|_\d{12}$/,'').replace(/[_]+/g,' ').trim();
 const fmt = d => { try { return new Date(d).toLocaleDateString('ar-EG',{day:'numeric',month:'long'}) } catch(e){ return '' } };
-window.TeamLib = { T, $, st, esc, api, rel, dl, nice, fmt };
+window.TeamLib = { T, $, st, esc, api, rel, dl, mount, nice, fmt };
 })();

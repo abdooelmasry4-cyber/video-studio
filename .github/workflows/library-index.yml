@@ -23,10 +23,24 @@ jobs:
           for t in videos review; do
             gh release view $t --json assets -q '[.assets[]|{name,created_at:.createdAt}]' > $t.tmp
           done
-          jq -cn --slurpfile v videos.tmp --slurpfile r review.tmp '{videos:$v[0],review:$r[0]}' > team/assets.json
-          rm -f videos.tmp review.tmp
+          # copies served by the site itself (iPhone refuses GitHub release links)
+          mkdir -p pv
+          jq -r '.[]|.id+"__"+.sha+".pv.mp4"' team/review.json | sort -u > want_r.tmp
+          jq -r '.[].name' review.tmp > have_r.tmp; jq -r '.[].name' videos.tmp > have_v.tmp
+          URL=$(grep -o "https://script[^']*" team/config.js)
+          if curl -sL -m 60 "$URL?a=state" | jq -er '.videos|to_entries[]|select(.value.shown==true)|.key' > shown.tmp; then
+            sed 's/\.mp4$/.preview.mp4/' shown.tmp > want_v.tmp
+          else ls pv | grep '\.preview\.mp4$' > want_v.tmp || true; fi
+          for r in review:want_r.tmp:have_r.tmp videos:want_v.tmp:have_v.tmp; do IFS=: read -r T W H <<< "$r"
+            while IFS= read -r n; do [ -n "$n" ] || continue; [ -s "pv/$n" ] && continue; grep -qxF "$n" "$H" || continue
+              gh release download "$T" -p "$n" -D pv --clobber || true; done < "$W"; done
+          cat want_r.tmp want_v.tmp > want.tmp
+          for f in pv/*.mp4; do [ -e "$f" ] || continue; grep -qxF "$(basename "$f")" want.tmp || rm -f "$f"; done
+          ls pv | jq -R . | jq -cs . > pv.tmp
+          jq -cn --slurpfile p pv.tmp --slurpfile v videos.tmp --slurpfile r review.tmp '{videos:$v[0],review:$r[0],pv:$p[0]}' > team/assets.json
+          rm -f *.tmp
           git config user.name "render-bot"; git config user.email "render-bot@users.noreply.github.com"
-          git add team/assets.json
+          git add -A team/assets.json pv
           git diff --cached --quiet && exit 0
           git commit -qm "library index"
           for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 4; done; exit 1

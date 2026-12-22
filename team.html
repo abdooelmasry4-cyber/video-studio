@@ -8,9 +8,9 @@
 <main id="m"><div class="empty">⏳ بيحمّل…</div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone" id="ph"></div><div class="side" id="sd"></div></div>
 <div class="toast" id="toast"></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=6"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=7"></script>
 <script>
-const { T, $, st, esc, api, rel, dl, nice, fmt } = TeamLib;
+const { T, $, st, esc, api, rel, dl, mount, nice, fmt } = TeamLib;
 let STATE = { feedback: [], videos: {}, renders: {}, requests: [] }, REV = [], ASSETS = [], RVA = [], LOOKS = [], PICK = null, TAB = 'R', FOLDER = null, OPEN = null;
 const asset = n => ASSETS.find(a => a.name === n);
 function toast(t){ const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3200); }
@@ -26,7 +26,7 @@ async function load(){ try { STATE = Object.assign({ renders:{} }, await api({ a
 const rdl = n => `https://github.com/${T.REPO}/releases/download/review/${encodeURIComponent(n)}`;
 function pvOf(v){ const want = v.sha ? `${v.id}__${v.sha}.pv.mp4` : null;
   const a = want ? RVA.find(x => x.name === want) : RVA.filter(x => x.name.startsWith(v.id + '__') && x.name.endsWith('.pv.mp4')).sort((x,y) => new Date(y.created_at) - new Date(x.created_at))[0];
-  return a ? rdl(a.name) : null; }
+  return a ? a.name : null; }
 function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tL').classList.toggle('on', TAB==='L'); $('tP').classList.toggle('on', TAB==='P'); TAB==='R' ? drawR() : TAB==='L' ? drawL() : drawP(); tilt(); }
 function tilt(){ if (matchMedia('(hover:none)').matches) return;
   document.querySelectorAll('.card,.folder').forEach(c => { c.onmousemove = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
@@ -78,9 +78,9 @@ async function render(id, b){
   if (r.ok) toast(r.already ? '⏳ الفيديو ده بيترندر بالفعل' : '🎬 اتبعت للرندر — هيظهر في المكتبة بعد ٥–١٠ دقايق');
   else toast(r.err === 'notoken' ? 'الرندر من هنا لسه مش متفعّل — كلّم عبده' : 'ما اتبعتش، جرّب تاني');
   await load(); if (OPEN) refreshSide(); }
-function openRev(id){
-  const v = REV.find(x => x.id === id); OPEN = id; const pv = pvOf(v);
-  if (pv) { $('ph').innerHTML = `<video src="${pv}" ${v.cover ? `poster="${esc(v.cover)}"` : ''} controls autoplay playsinline preload="auto"></video>`; refreshSide(); $('mod').classList.add('on'); return; }
+function openRev(id, web){
+  const v = REV.find(x => x.id === id); OPEN = id; const pv = web ? null : pvOf(v);
+  if (pv) { $('ph').innerHTML = `<video ${v.cover ? `poster="${esc(v.cover)}"` : ''} controls autoplay playsinline preload="auto"></video>`; mount($('ph').querySelector('video'), pv, () => { if (OPEN === id) openRev(id, true); }); refreshSide(); $('mod').classList.add('on'); return; }
   $('ph').innerHTML = `<iframe src="${esc(v.file)}" allow="autoplay; fullscreen" title="${esc(v.title)}"></iframe>`;
   const fr = $('ph').querySelector('iframe');
   fr.onload = () => { try { const d = fr.contentDocument, s = d.createElement('style');
@@ -96,7 +96,8 @@ function refreshSide(){
   $('cF').onclick = () => { const el = $('ph').querySelector('video') || $('ph').querySelector('iframe'); try { (el.requestFullscreen || el.webkitEnterFullscreen || el.webkitRequestFullscreen).call(el); } catch(e){} };
   $('cP').onclick = () => ctl('play'); $('cR').onclick = () => ctl('restart'); bind($('sd')); }
 function openVid(n, title){
-  OPEN = 'vid'; $('ph').innerHTML = `<video src="${dl(n)}" controls autoplay playsinline ${asset(n.slice(0,-4) + '.jpg') ? `poster="${dl(n.slice(0,-4) + '.jpg')}"` : ''}></video>`;
+  OPEN = 'vid'; $('ph').innerHTML = `<video controls autoplay playsinline ${asset(n.slice(0,-4) + '.jpg') ? `poster="${dl(n.slice(0,-4) + '.jpg')}"` : ''}></video>`;
+  mount($('ph').querySelector('video'), n, () => toast('الفيديو ما اشتغلش هنا، دوس تحميل الفيديو'));
   $('sd').innerHTML = `<h2>${esc(title)}</h2><a class="btn b-y" href="${dl(n)}" download>⬇ تحميل الفيديو</a>`;
   $('mod').classList.add('on'); }
 function closeM(){ $('mod').classList.remove('on'); $('ph').innerHTML = ''; OPEN = null; draw(); }

@@ -9,7 +9,7 @@
 <main id="m"><div class="card"><div class="bd"><h3>اكتب الرقم السري</h3><input type="password" id="pin" inputmode="numeric"><button class="btn b-y" id="go">دخول</button><div class="meta" id="msg"></div></div></div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone"><video id="modV" controls playsinline></video></div><div class="side"><h2 id="modT"></h2></div></div>
 <div class="modal" id="pick" style="align-items:flex-start"><div style="width:100%;max-width:1100px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 id="pickT" style="margin:0"></h2><button class="btn b-d" id="pickX" style="flex:none">✕ قفل</button></div><div id="pickL"></div></div></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=6"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=7"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, nice, fmt } = TeamLib;
 let PIN = st.get('admin_pin') || '', STATE = { videos:{}, feedback:[] }, ASSETS = [], Q = '', TAB = 'R', FOLDER = null, REV = [];
@@ -20,7 +20,7 @@ const mp4s = () => ASSETS.filter(a => a.name.endsWith('.mp4') && !a.name.endsWit
 const jpgOf = n => ASSETS.find(x => x.name === n.slice(0,-4) + '.jpg');
 const V = () => STATE.videos || {};
 const titleOf = n => V()[n]?.title || nice(n);
-function play(n){ $('modT').textContent = titleOf(n); $('modV').src = dl(n); $('mod').classList.add('on'); $('modV').play().catch(()=>{}); }
+function play(n){ $('modT').textContent = titleOf(n); $('mod').classList.add('on'); TeamLib.mount($('modV'), n); }
 $('modX').onclick = () => { $('modV').pause(); $('modV').removeAttribute('src'); $('modV').load(); $('mod').classList.remove('on'); };
 $('pickX').onclick = () => $('pick').classList.remove('on');
 function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tA').classList.toggle('on', TAB==='A'); $('tL').classList.toggle('on', TAB==='L'); $('tQ').classList.toggle('on', TAB==='Q'); $('tP').classList.toggle('on', TAB==='P'); badge(); TAB==='R' ? drawR() : TAB==='P' ? drawP() : TAB==='A' ? drawA() : TAB==='L' ? drawL() : drawQ(); }
