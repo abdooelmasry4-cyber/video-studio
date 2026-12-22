@@ -8,9 +8,9 @@
 <main id="m"><div class="empty">⏳ بيحمّل…</div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone" id="ph"></div><div class="side" id="sd"></div></div>
 <div class="toast" id="toast"></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=7"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=8"></script>
 <script>
-const { T, $, st, esc, api, rel, dl, mount, nice, fmt } = TeamLib;
+const { T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered } = TeamLib;
 let STATE = { feedback: [], videos: {}, renders: {}, requests: [] }, REV = [], ASSETS = [], RVA = [], LOOKS = [], PICK = null, TAB = 'R', FOLDER = null, OPEN = null;
 const asset = n => ASSETS.find(a => a.name === n);
 function toast(t){ const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3200); }
@@ -21,6 +21,7 @@ async function load(){ try { STATE = Object.assign({ renders:{} }, await api({ a
   REV = REV.filter(v => !(STATE.hidden || {})[v.id]);
   ASSETS = await rel();
   RVA = await rel('review');
+  if (!OPEN) REV = REV.filter(v => !rendered(v, ASSETS)); // اللي اترندر بيختفي من المراجعة ويفضل في المكتبة
   try { LOOKS = await (await fetch('team/looks.json?' + Date.now(), { cache:'no-store' })).json(); } catch(e){}
   if (!OPEN) draw(); }
 const rdl = n => `https://github.com/${T.REPO}/releases/download/review/${encodeURIComponent(n)}`;
@@ -33,10 +34,10 @@ function tilt(){ if (matchMedia('(hover:none)').matches) return;
     c.style.transform = `rotateY(${x * 10}deg) rotateX(${-y * 8}deg) translateZ(6px)`; }; c.onmouseleave = () => c.style.transform = ''; }); }
 const fbOf = id => (STATE.feedback || []).filter(x => x.id === id);
 function rstate(v){ const mp = v.id + '.mp4';
-  if (asset(mp)) return ['done', '✓ اترندر — في المكتبة'];
+  if (rendered(v, ASSETS)) return ['done', '✓ اترندر — في المكتبة'];
   if (!ASSETS.length) return ['wait', '⏳ بيحمّل…'];
   const r = (STATE.renders || {})[v.id];
-  if (r) return (Date.now() - new Date(r.time)) > 40 * 60e3 ? ['', '🔁 الرندر اتأخر — جرّب تاني'] : ['wait', 'بيترندر دلوقتي… (٥–١٠ دقايق)'];
+  if (r && new Date(r.time) >= new Date(v.date)) return (Date.now() - new Date(r.time)) > 40 * 60e3 ? ['', '🔁 الرندر اتأخر — جرّب تاني'] : ['wait', 'بيترندر دلوقتي… (٥–١٠ دقايق)'];
   return ['', '🎬 رندر الفيديو']; }
 function actions(v){ const f = fbOf(v.id), L = f.filter(x => x.type==='like'), E = f.filter(x => x.type==='edit'), [rc, rt] = rstate(v);
   return `<div class="cnt"><span class="l">👍 ${L.length} تمام</span><span class="e">✏️ ${E.length} تعديل</span></div>
@@ -50,9 +51,9 @@ function cmHTML(x, f){ const R = f.filter(y => y.type==='reply' && +y.ref === +x
 const HID = () => STATE.hidden || {};
 function drawR(){
   const m = $('m'), f = STATE.feedback || [];
-  const liked = REV.filter(v => fbOf(v.id).some(x => x.type==='like')).length, done = REV.filter(v => asset(v.id + '.mp4')).length;
-  if (!REV.length) { m.innerHTML = '<div class="empty">مفيش فيديوهات للمراجعة دلوقتي 👌</div>'; return; }
-  m.innerHTML = `<div class="hero"><div class="stat"><b>${REV.length}</b><span>فيديو للمراجعة</span></div><div class="stat"><b>${liked}</b><span>اتوافق عليه 👍</span></div><div class="stat"><b>${done}</b><span>اترندر 🎬</span></div></div>
+  const liked = REV.filter(v => fbOf(v.id).some(x => x.type==='like')).length;
+  if (!REV.length) { m.innerHTML = '<div class="empty">مفيش فيديوهات للمراجعة دلوقتي 👌<br>اللي اترندر هتلاقيه في المكتبة</div>'; return; }
+  m.innerHTML = `<div class="hero"><div class="stat"><b>${REV.length}</b><span>فيديو للمراجعة</span></div><div class="stat"><b>${liked}</b><span>اتوافق عليه 👍</span></div><div class="stat"><b>${REV.filter(v => (STATE.renders || {})[v.id] && rstate(v)[0]==='wait').length}</b><span>بيترندر دلوقتي 🎬</span></div></div>
    <div class="grid rv">` + REV.slice().reverse().map(v => { const fb = fbOf(v.id), E = fb.filter(x => x.type==='edit').length, L = fb.filter(x => x.type==='like').length;
     const bd = E ? '<span class="badge ed">✏️ فيه تعديل</span>' : L ? '<span class="badge ok">✓ متوافق عليه</span>' : '<span class="badge new">● جديد</span>';
     return `<div class="card"><div class="poster" data-open="${esc(v.id)}">${bd}${v.cover ? `<img src="${esc(v.cover)}" alt="" loading="lazy">` : ''}<div class="play">▶</div></div><div class="bd">
@@ -71,8 +72,8 @@ async function send(id, type, text){
   await load(); if (OPEN) refreshSide(); }
 async function render(id, b){
   const v = REV.find(x => x.id === id); if (!v) return;
-  if (asset(id + '.mp4')) { closeM(); TAB = 'L'; FOLDER = v.series; draw(); return; }
-  if (!confirm('هيتبعت «' + v.title + '» لاستوديو الرندر، ولما يخلص هيظهر في المكتبة. تمام؟')) return;
+  if (rendered(v, ASSETS)) { closeM(); TAB = 'L'; FOLDER = v.series; draw(); return; }
+  if (!confirm('هيتبعت «' + v.title + '» لاستوديو الرندر، ولما يخلص هيختفي من المراجعة ويظهر في المكتبة. تمام؟')) return;
   b.disabled = true; b.className = 'btn b-rn wait'; b.textContent = 'بيتبعت…';
   let r = {}; try { r = await api({ a:'render', id, title: v.title, series: v.series, name: me(), again: (STATE.renders || {})[id] ? '1' : '0' }); } catch(e){}
   if (r.ok) toast(r.already ? '⏳ الفيديو ده بيترندر بالفعل' : '🎬 اتبعت للرندر — هيظهر في المكتبة بعد ٥–١٠ دقايق');
@@ -100,7 +101,7 @@ function openVid(n, title){
   mount($('ph').querySelector('video'), n, () => toast('الفيديو ما اشتغلش هنا، دوس تحميل الفيديو'));
   $('sd').innerHTML = `<h2>${esc(title)}</h2><a class="btn b-y" href="${dl(n)}" download>⬇ تحميل الفيديو</a>`;
   $('mod').classList.add('on'); }
-function closeM(){ $('mod').classList.remove('on'); $('ph').innerHTML = ''; OPEN = null; draw(); }
+function closeM(){ $('mod').classList.remove('on'); $('ph').innerHTML = ''; OPEN = null; REV = REV.filter(v => !rendered(v, ASSETS)); draw(); }
 $('modX').onclick = closeM;
 function shown(){ const V = STATE.videos || {}; return ASSETS.filter(a => a.name.endsWith('.mp4') && !a.name.endsWith('.preview.mp4') && V[a.name] && V[a.name].shown)
   .map(a => ({ a, s: V[a.name].series || 'أخرى', t: V[a.name].title || nice(a.name) })).sort((x,y) => new Date(y.a.created_at) - new Date(x.a.created_at)); }

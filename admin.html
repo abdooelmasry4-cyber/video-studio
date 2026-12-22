@@ -9,9 +9,9 @@
 <main id="m"><div class="card"><div class="bd"><h3>اكتب الرقم السري</h3><input type="password" id="pin" inputmode="numeric"><button class="btn b-y" id="go">دخول</button><div class="meta" id="msg"></div></div></div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone"><video id="modV" controls playsinline></video></div><div class="side"><h2 id="modT"></h2></div></div>
 <div class="modal" id="pick" style="align-items:flex-start"><div style="width:100%;max-width:1100px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 id="pickT" style="margin:0"></h2><button class="btn b-d" id="pickX" style="flex:none">✕ قفل</button></div><div id="pickL"></div></div></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=7"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=8"></script>
 <script>
-const { T, $, st, esc, api, rel, dl, nice, fmt } = TeamLib;
+const { T, $, st, esc, api, rel, dl, nice, fmt, rendered } = TeamLib;
 let PIN = st.get('admin_pin') || '', STATE = { videos:{}, feedback:[] }, ASSETS = [], Q = '', TAB = 'R', FOLDER = null, REV = [];
 async function login(p){ if (!T.SCRIPT_URL) { $('msg').textContent = 'لسه محتاجين نجهز الجدول ونحط رابطه.'; return; }
   const r = await api({ a:'check', pin:p }); if (!r.ok) { $('msg').textContent = 'الرقم غلط'; return; } PIN = p; st.set('admin_pin', p); $('tabs').style.display = 'flex'; await load(); }
@@ -26,7 +26,7 @@ $('pickX').onclick = () => $('pick').classList.remove('on');
 function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tA').classList.toggle('on', TAB==='A'); $('tL').classList.toggle('on', TAB==='L'); $('tQ').classList.toggle('on', TAB==='Q'); $('tP').classList.toggle('on', TAB==='P'); badge(); TAB==='R' ? drawR() : TAB==='P' ? drawP() : TAB==='A' ? drawA() : TAB==='L' ? drawL() : drawQ(); }
 let LOOKS = []; fetch('team/looks.json?' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(j => { LOOKS = j; if (TAB==='Q' || TAB==='P') draw(); }).catch(() => {});
 const REQ = () => (STATE.requests || []).slice().reverse();
-function badge(){ const op = (STATE.feedback || []).filter(x => x.type==='edit' && x.status!=='done' && !(STATE.hidden||{})[x.id]).length; $('rn').style.display = op ? 'inline' : 'none'; $('rn').textContent = op;
+function badge(){ const op = (STATE.feedback || []).filter(x => x.type==='edit' && x.status!=='done' && !(STATE.hidden||{})[x.id] && !REV.some(v => v.id === x.id && rendered(v, ASSETS))).length; $('rn').style.display = op ? 'inline' : 'none'; $('rn').textContent = op;
   const seen = +(st.get('req_seen') || 0), n = REQ().filter(r => new Date(r.time) > seen).length; $('qn').style.display = n ? 'inline' : 'none'; $('qn').textContent = n; }
 function drawQ(){
   const seen = +(st.get('req_seen') || 0), L = REQ();
@@ -45,16 +45,16 @@ function cmA(x, f){ const R = f.filter(y => y.type==='reply' && +y.ref === +x.ro
    + (x.type==='edit' ? `<div class="row" style="margin-top:6px;gap:6px"><input type="text" placeholder="اكتب رد…" data-ri="${x.row}" style="flex:1;min-width:0"><button class="btn b-y" style="flex:none;padding:6px 10px" data-rp="${x.row}">رد</button></div>
      <div class="row" style="margin-top:6px;gap:6px"><button class="btn ${x.status==='done'?'b-d':'b-g'}" style="padding:6px 10px" data-dn="${x.row}" data-v="${x.status==='done'?'0':'1'}">${x.status==='done'?'↩ لسه متعملش':'✅ اتعمل التعديل'}</button><button class="btn b-d" style="flex:none;padding:6px 10px" data-del="${x.row}">🗑</button></div>` : `<div style="text-align:left"><a href="#" data-del="${x.row}" style="color:var(--mu);font-size:11px">مسح</a></div>`) + '</div>'; }
 function drawR(){
-  const L = REV.slice().reverse();
+  const L = REV.slice().reverse().sort((a, b) => rendered(a, ASSETS) - rendered(b, ASSETS));
   $('m').innerHTML = `<div class="card" style="margin-bottom:16px"><div class="bd"><h3>➕ ضيف فيديو لصفحة المراجعة</h3>
      <input type="file" id="aF" accept=".html,text/html"><input type="text" id="aT" placeholder="اسم الفيديو"><select id="aS">${opts('الأخبار')}</select>
      <button class="btn b-g" id="aGo">ارفعه للمراجعة</button><div class="meta" id="aM"></div></div></div>
-   <div class="note">«شيل من المراجعة» بيخفي الفيديو عن الفريق على طول، وتقدر ترجّعه في أي وقت. ردودك على التعديلات بتظهر للفريق تحت التعديل نفسه.</div>
-   <div class="grid">` + L.map(v => { const f = FB(v.id), h = HID()[v.id], op = f.filter(x => x.type==='edit' && x.status!=='done').length;
-    return `<div class="card" style="${h ? 'opacity:.55' : ''}">${v.cover ? `<img class="thumb" style="max-height:220px" src="${esc(v.cover)}" alt="" loading="lazy">` : ''}<div class="bd">
-      <span class="chip">${esc(v.series)}</span>${h ? ' <span class="chip" style="background:var(--r);color:#fff">مخفي</span>' : ''}${op ? ` <span class="chip" style="background:var(--y);color:#111">✏️ ${op} تعديل مستني</span>` : ''}
+   <div class="note">الفيديو اللي بيترندر بيختفي من المراجعة لوحده ويفضل في المكتبة. «شيل من المراجعة» بيخفي الفيديو عن الفريق على طول، وتقدر ترجّعه في أي وقت. ردودك على التعديلات بتظهر للفريق تحت التعديل نفسه.</div>
+   <div class="grid">` + L.map(v => { const f = FB(v.id), h = HID()[v.id], dn = rendered(v, ASSETS), op = f.filter(x => x.type==='edit' && x.status!=='done').length;
+    return `<div class="card" style="${h || dn ? 'opacity:.55' : ''}">${v.cover ? `<img class="thumb" style="max-height:220px" src="${esc(v.cover)}" alt="" loading="lazy">` : ''}<div class="bd">
+      <span class="chip">${esc(v.series)}</span>${h ? ' <span class="chip" style="background:var(--r);color:#fff">مخفي</span>' : ''}${dn ? ' <span class="chip" style="background:var(--g);color:#111">🎬 اترندر، اختفى من المراجعة</span>' : ''}${op && !dn ? ` <span class="chip" style="background:var(--y);color:#111">✏️ ${op} تعديل مستني</span>` : ''}
       <h3>${esc(v.title)}</h3><div class="meta">${fmt(v.date)}</div>
-      <div class="row"><a class="btn b-y" href="${esc(v.file)}" target="_blank">▶ افتح</a><button class="btn ${h ? 'b-g' : 'b-r'}" data-h="${esc(v.id)}" data-hv="${h ? '0' : '1'}">${h ? '↩ رجّعه للمراجعة' : '🗑 شيله من المراجعة'}</button></div>
+      <div class="row"><a class="btn b-y" href="${esc(v.file)}" target="_blank">▶ افتح</a>${dn ? '' : `<button class="btn ${h ? 'b-g' : 'b-r'}" data-h="${esc(v.id)}" data-hv="${h ? '0' : '1'}">${h ? '↩ رجّعه للمراجعة' : '🗑 شيله من المراجعة'}</button>`}</div>
       ${f.length ? '<div class="cms" style="max-height:none">' + f.filter(x => x.type!=='reply').reverse().map(x => cmA(x, f)).join('') + '</div>' : '<div class="meta">لسه مفيش تعليقات.</div>'}</div></div>`; }).join('') + '</div>';
   const m = $('m');
   m.querySelectorAll('[data-h]').forEach(b => b.onclick = async () => { b.disabled = true; if (await act({ a:'rhide', id:b.dataset.h, h:b.dataset.hv })) { STATE.hidden = Object.assign({}, HID(), { [b.dataset.h]: b.dataset.hv === '1' }); if (b.dataset.hv !== '1') delete STATE.hidden[b.dataset.h]; draw(); } });

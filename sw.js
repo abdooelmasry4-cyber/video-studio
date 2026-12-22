@@ -1,4 +1,4 @@
-const C='team-v2';const SHELL=['team.html','admin.html','team/team.css','team/team.js','team/config.js','team/logo.png','team/icon-192.png'];
+const C='team-v3';const SHELL=['team.html','admin.html','team/team.css','team/team.js','team/config.js','team/logo.png','team/icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||/\.mp4$/.test(u.pathname)||e.request.headers.has('range')||/\.html$/.test(u.pathname)&&u.pathname.includes('/review/'))return;
