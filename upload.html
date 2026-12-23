@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رفع الفيديوهات للمكتبة</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#06070a"><link rel="apple-touch-icon" href="team/icon-192.png">
+<link rel="stylesheet" href="team/team.css?v=7">
+<style>
+main{max-width:760px}.box{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:16px;display:flex;flex-direction:column;gap:12px}
+.box label{font-weight:800;font-size:15px}.box input,.box select{width:100%;font-size:16px}
+.drop{border:2px dashed rgba(245,197,24,.45);border-radius:18px;padding:30px 14px;text-align:center;cursor:pointer;font-weight:800;font-size:18px}.drop.on{background:rgba(245,197,24,.1)}.drop small{display:block;color:var(--mu);font-size:14px;margin-top:6px}
+.f{display:grid;grid-template-columns:62px 1fr;gap:12px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:16px;padding:10px}
+.f video{width:62px;height:110px;object-fit:cover;border-radius:10px;background:#000}.f .nm{direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f .in{display:grid;grid-template-columns:76px 1fr auto;gap:8px;margin:6px 0}.f .in input{min-width:0}
+.pb{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}.pb i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--y),var(--y2));transition:width .4s}.f.ok .pb i{background:var(--g)}.f.bad .pb i{background:var(--r)}
+.f .s{font-size:14px;font-weight:700;margin-top:6px}.f.ok .s{color:var(--g)}.f.bad .s{color:#ff8a95}
+</style></head><body>
+<div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
+<header><img src="team/logo.png" alt=""><h1>رفع الفيديوهات للمكتبة</h1><a class="btn b-d" href="team.html">📁 المكتبة</a></header>
+<main id="m"><div class="empty">ثواني…</div></main><div class="toast" id="toast"></div>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=9"></script>
+<script>
+const { T, $, st, esc, api } = TeamLib;
+// المفتاح بييجي في اللينك بعد #، فمش بيتبعت لأي حد غير جدول عبده
+const K = new URLSearchParams(location.hash.slice(1)).get('k') || '', PART = 5 * 1024 * 1024, MAX = 380 * 1024 * 1024;
+let Q = [], BUSY = false, HAVE = {};
+const mb = b => (b / 1048576).toFixed(b < 1e7 ? 1 : 0) + ' ميجا', sleep = t => new Promise(r => setTimeout(r, t));
+const closed = () => $('m').innerHTML = '<div class="empty">🔒 الرفع مقفول دلوقتي.<br>اطلب من عبده لينك جديد.</div>';
+(async () => { let r = null; for (let i = 0; i < 3 && !r; i++) { try { r = await api({ a:'upcheck', k:K }); } catch(e){ await sleep(1500); } }
+  if (!r) { $('m').innerHTML = '<div class="empty">النت واقع، اقفل الصفحة وافتحها تاني.</div>'; return; }
+  if (!r.ok || r.feedback) { closed(); return; }
+  try { HAVE = (await api({ a:'state' })).videos || {}; } catch(e){}
+  ui(); })();
+function ui(){
+  $('m').innerHTML = `<div class="box"><label for="who">اسمك</label><input type="text" id="who" value="${esc(st.get('team_name') || '')}" placeholder="مثلاً: أشرف">
+     <label for="ser">الفولدر</label><select id="ser">${T.SERIES.map(s => `<option ${s === 'لو كنت مكاني' ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><div class="meta" id="hv"></div></div>
+   <div class="box"><div class="drop" id="dz" tabindex="0" role="button">🎬 اختار الفيديوهات<small>تقدر تختار الـ15 مرة واحدة</small></div><input type="file" id="fi" accept="video/*,.mp4,.mov" multiple hidden>
+     <div id="ls" style="display:flex;flex-direction:column;gap:10px"></div><button class="btn b-y" id="go" style="display:none;font-size:18px;padding:14px">📤 ارفعهم للمكتبة</button><div class="meta" id="tt"></div></div>`;
+  const dz = $('dz'); dz.onclick = () => $('fi').click(); dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fi').click(); } };
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('on'); }; dz.ondragleave = () => dz.classList.remove('on'); dz.ondrop = e => { e.preventDefault(); dz.classList.remove('on'); add(e.dataTransfer.files); };
+  $('fi').onchange = e => { add(e.target.files); e.target.value = ''; }; $('ser').onchange = have; $('who').onchange = () => st.set('team_name', $('who').value.trim()); $('go').onclick = run; have(); }
+const epsIn = s => Object.values(HAVE).filter(v => v.shown && v.series === s).map(v => TeamLib.epOf(v.title)).filter(n => n < 1e9).sort((a, b) => a - b);
+function have(){ const e = epsIn($('ser').value); $('hv').textContent = e.length ? 'موجود في الفولدر ده: الحلقات ' + e.join('، ') : 'الفولدر ده لسه مفيهوش حلقات مترقمة.'; Q.forEach(warn); }
+const guess = n => { const m = n.replace(/\.[^.]+$/, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/(?:^|[^\d])(\d{1,2})(?!\d)/); return m && +m[1] > 0 && +m[1] <= 60 ? +m[1] : ''; };
+function add(files){
+  for (const f of [...files].sort((a, b) => a.name.localeCompare(b.name, 'ar', { numeric:true }))) {
+    if (Q.some(q => q.f.name === f.name && q.f.size === f.size)) continue;
+    const q = { f, el: document.createElement('div'), st:'new', part:0, id:null }; Q.push(q); const el = q.el; el.className = 'f';
+    el.innerHTML = `<video muted playsinline preload="metadata"></video><div style="min-width:0"><div class="meta nm">${esc(f.name)}</div><div class="in"><input type="text" inputmode="numeric" class="ep" placeholder="رقم" aria-label="رقم الحلقة" value="${guess(f.name)}"><input type="text" class="ti" placeholder="اسم الحلقة" aria-label="اسم الحلقة" maxlength="90"><button class="btn b-d" aria-label="شيله من القايمة" data-x>✕</button></div><div class="pb"><i></i></div><div class="s">${mb(f.size)}</div></div>`;
+    el.querySelector('video').src = URL.createObjectURL(f) + '#t=1';
+    el.querySelector('[data-x]').onclick = () => { if (q.st === 'up') return; Q = Q.filter(x => x !== q); el.remove(); foot(); };
+    el.querySelector('.ep').oninput = () => { q.dup = 0; Q.forEach(warn); };
+    if (f.size > MAX || !f.size) { q.st = 'no'; say(q, 'bad', '❌ الفيديو أكبر من 380 ميجا'); }
+    $('ls').appendChild(el); }
+  Q.forEach(warn); foot(); }
+const ep = q => parseInt(q.el.querySelector('.ep').value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10) || 0;
+function warn(q){ if (q.st !== 'new') return; const n = ep(q), a = n && epsIn($('ser').value).includes(n), b = n && Q.some(x => x !== q && ep(x) === n);
+  say(q, '', a ? `⚠️ الحلقة ${n} موجودة في الفولدر بالفعل` : b ? `⚠️ فيه فيديوهين برقم ${n}` : mb(q.f.size)); }
+function say(q, c, t){ q.el.className = 'f ' + c; q.el.querySelector('.s').textContent = t; }
+function foot(){ const w = Q.filter(q => q.st === 'new' || q.st === 'bad').length, d = Q.filter(q => q.st === 'ok').length;
+  $('go').style.display = w || BUSY ? 'inline-flex' : 'none'; $('go').disabled = BUSY; $('go').textContent = BUSY ? '⏳ بيرفع… ما تقفلش الصفحة' : Q.some(q => q.st === 'bad') ? `🔁 كمّل رفع (${w})` : `📤 ارفع ${w} فيديو للمكتبة`;
+  $('tt').textContent = d ? `✅ خلص ${d} من ${Q.length}. كل فيديو بيظهر في المكتبة بعد 5 لـ10 دقايق.` : ''; }
+const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = no; r.readAsDataURL(blob); });
+async function post(o){ let err = 'net'; for (let t = 0; t < 4; t++) { if (t) await sleep(2000 * t * t);
+    try { const r = await (await fetch(T.SCRIPT_URL, { method:'POST', body: JSON.stringify(Object.assign({ k:K }, o)) })).json(); if (r.ok) return; err = r.err || 'x'; if (err === 'closed') break; } catch(e){ err = 'net'; } } throw new Error(err); }
+async function one(q, i){
+  const n = Math.ceil(q.f.size / PART), bar = q.el.querySelector('.pb i'), e = ep(q), ti = q.el.querySelector('.ti').value.trim(), d = new Date(), z = x => String(x).padStart(2, '0');
+  q.st = 'up'; q.id = q.id || `Team_${e ? 'Ep' + z(e) + '_' : ''}${z(d.getMonth() + 1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}_${i}`;
+  q.el.querySelectorAll('input').forEach(x => x.disabled = true);
+  const title = (e ? 'الحلقة ' + e : '') + (ti ? (e ? ' — ' : '') + ti : '') || q.f.name.replace(/\.[^.]+$/, '');
+  for (; q.part < n; q.part++) { say(q, '', `بيترفع ${Math.round(q.part / n * 100)}%`); bar.style.width = (q.part + .4) / n * 100 + '%';
+    await post({ a:'upart', id:q.id, i:q.part, n, data: await b64(q.f.slice(q.part * PART, (q.part + 1) * PART)) }); bar.style.width = (q.part + 1) / n * 100 + '%'; }
+  await post({ a:'updone', id:q.id, n, size:q.f.size, series:$('ser').value, title, name:$('who').value.trim() });
+  q.st = 'ok'; say(q, 'ok', '✅ اترفع. بيتجهز وهيظهر في المكتبة'); HAVE[q.id + '.mp4'] = { series:$('ser').value, shown:true, title }; }
+async function run(){
+  if (BUSY) return; if (!$('who').value.trim()) { $('who').focus(); toast('اكتب اسمك الأول'); return; } st.set('team_name', $('who').value.trim());
+  const L = Q.filter(q => q.st === 'new' || q.st === 'bad'), S = $('ser').value;
+  const dup = L.filter(q => ep(q) && (epsIn(S).includes(ep(q)) || L.some(x => x !== q && ep(x) === ep(q))));
+  if (dup.length && !confirm('فيه أرقام حلقات متكررة. ترفع برضه؟')) return;
+  BUSY = true; $('ser').disabled = true; foot(); let i = 0, lock = null; try { lock = await navigator.wakeLock.request('screen'); } catch(e){}
+  for (const q of L) { try { await one(q, i++); } catch(e){ q.st = 'bad'; say(q, 'bad', e.message === 'closed' ? '🔒 الرفع اتقفل. اطلب من عبده لينك جديد' : '❌ وقف. دوس «كمّل رفع» وهيكمل من نفس المكان'); if (e.message === 'closed') break; } foot(); }
+  BUSY = false; $('ser').disabled = false; try { lock && lock.release(); } catch(e){} foot(); have(); }
+function toast(t){ const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3200); }
+window.onbeforeunload = e => { if (BUSY) { e.preventDefault(); return ''; } };
+</script></body></html>

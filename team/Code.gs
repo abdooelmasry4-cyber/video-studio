@@ -68,6 +68,16 @@ function doGet(e) {
     for (let i = 1; i < rows.length; i++) if (rows[i][0] === id) { rh.getRange(i + 1, 2).setValue(p.h === '1'); return out_({ ok: true }); }
     rh.appendRow([id, p.h === '1']); return out_({ ok: true });
   }
+  // رفع الفريق: مفتاح في لينك، بيتقفل لوحده بعد 7 أيام
+  if (a === 'upcheck') return out_({ ok: upOk_(p.k) });
+  if (a === 'upstate' || a === 'upopen' || a === 'upclose') {
+    if (p.pin !== ADMIN_PIN) return out_({ ok: false, err: 'pin' });
+    const P = PropertiesService.getScriptProperties();
+    if (a === 'upclose') { P.deleteProperty('UP_KEY'); P.deleteProperty('UP_EXP'); }
+    if (a === 'upopen') { P.setProperty('UP_KEY', Utilities.getUuid().replace(/-/g, '')); P.setProperty('UP_EXP', String(Date.now() + 7 * 86400000)); }
+    const k = P.getProperty('UP_KEY') || '';
+    return out_({ ok: true, open: upOk_(k), key: upOk_(k) ? k : '', exp: Number(P.getProperty('UP_EXP') || 0) });
+  }
   if (a === 'check') return out_({ ok: p.pin === ADMIN_PIN });
   if (a === 'set' || a === 'auto') {
     if (a === 'set' && p.pin !== ADMIN_PIN) return out_({ ok: false, err: 'pin' });
@@ -109,6 +119,7 @@ function putFile_(path, b64, msg) {
 }
 function doPost(e) {
   let p; try { p = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, err: 'json' }); }
+  if (p.a === 'upart' || p.a === 'updone') return upload_(p);
   if (p.pin !== ADMIN_PIN) return out_({ ok: false, err: 'pin' });
   if (p.a === 'ladd') return addLook_(p);
   if (p.a !== 'radd') return out_({ ok: false });
@@ -144,5 +155,54 @@ function addLook_(p) {
     Utilities.sleep(1500);
   }
   return out_({ ok: false, err: 'lj put' });
+}
+// رفع فيديوهات الفريق للمكتبة: الفيديو بييجي حتت، وبعدين GitHub بيجمّعه ويحطه في الفولدر
+function upOk_(k) {
+  const P = PropertiesService.getScriptProperties(), key = P.getProperty('UP_KEY');
+  return !!key && String(k || '') === key && Date.now() < Number(P.getProperty('UP_EXP') || 0);
+}
+function ghx_(url, method, payload, type) {
+  const o = { method: method || 'get', muteHttpExceptions: true, contentType: type || 'application/json',
+    headers: { Authorization: 'Bearer ' + PropertiesService.getScriptProperties().getProperty('GH_TOKEN'), Accept: 'application/vnd.github+json' } };
+  if (payload) o.payload = payload;
+  const r = UrlFetchApp.fetch(url, o); let j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+  return { code: r.getResponseCode(), j: j };
+}
+function upRel_() {
+  const P = PropertiesService.getScriptProperties(), old = P.getProperty('UP_REL'); if (old) return old;
+  const B = 'https://api.github.com/repos/' + REPO + '/releases';
+  let r = ghx_(B + '/tags/uploads');
+  if (r.code !== 200) r = ghx_(B, 'post', JSON.stringify({ tag_name: 'uploads', name: 'Team uploads (temporary parts)', prerelease: true, body: 'Temporary pieces, emptied automatically.' }));
+  if (!r.j.id) return '';
+  P.setProperty('UP_REL', String(r.j.id)); return String(r.j.id);
+}
+function upload_(p) {
+  if (!upOk_(p.k)) return out_({ ok: false, err: 'closed' });
+  const id = String(p.id || ''), n = Number(p.n);
+  if (!/^[A-Za-z0-9_-]{3,80}$/.test(id) || !(n >= 1 && n <= 80)) return out_({ ok: false, err: 'id' });
+  if (p.a === 'upart') {
+    const i = Number(p.i); if (!(i >= 0 && i < n) || !p.data || p.data.length > 9000000) return out_({ ok: false, err: 'part' });
+    const rel = upRel_(); if (!rel) return out_({ ok: false, err: 'release' });
+    const name = id + '.part' + ('0' + i).slice(-2), bytes = Utilities.base64Decode(p.data);
+    const U = 'https://uploads.github.com/repos/' + REPO + '/releases/' + rel + '/assets?name=' + name;
+    let r = ghx_(U, 'post', bytes, 'application/octet-stream');
+    if (r.code === 422) { // نفس الحتة اترفعت قبل كده: امسحها وارفعها تاني
+      for (let pg = 1; pg <= 10; pg++) {
+        const L = ghx_('https://api.github.com/repos/' + REPO + '/releases/' + rel + '/assets?per_page=100&page=' + pg).j;
+        if (!Array.isArray(L) || !L.length) break;
+        const h = L.filter(x => x.name === name)[0];
+        if (h) { ghx_(h.url, 'delete'); break; }
+      }
+      r = ghx_(U, 'post', bytes, 'application/octet-stream');
+    }
+    return out_(r.code === 201 ? { ok: true } : { ok: false, err: 'github ' + r.code });
+  }
+  const series = clean_(p.series, 60), size = Math.floor(Number(p.size)); if (!series || !(size > 0)) return out_({ ok: false, err: 'series' });
+  const r = ghx_('https://api.github.com/repos/' + REPO + '/actions/workflows/team-upload.yml/dispatches', 'post',
+    JSON.stringify({ ref: 'main', inputs: { id: id, n: String(n), size: String(size) } }));
+  if (r.code !== 204) return out_({ ok: false, err: 'github ' + r.code });
+  upsert_(sh_('videos', ['name', 'series', 'shown', 'title']), id + '.mp4', series, true, clean_(p.title, 120));
+  sh_('uploads', ['time', 'id', 'by', 'series', 'title']).appendRow([new Date(), id, clean_(p.name, 40), series, clean_(p.title, 120)]);
+  return out_({ ok: true });
 }
 function authorizeGithub() { UrlFetchApp.fetch('https://api.github.com'); }

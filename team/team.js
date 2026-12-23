@@ -29,6 +29,9 @@ const mount = (v, n, fail) => { const L = srcs(n); let i = 0; v.playsInline = tr
 const nice = n => n.replace(/\.mp4$/,'').replace(/_edit_\d{12}$|_\d{12}$/,'').replace(/[_]+/g,' ').trim();
 // اترندر خلاص = الملف النهائي موجود في المكتبة وأحدث من نسخة المراجعة (لو اتحدّثت النسخة بعد الرندر بيرجع للمراجعة تاني)
 const rendered = (v, A) => { const a = A.find(x => x.name === v.id + '.mp4'); return !!a && new Date(a.created_at) >= new Date(v.date); };
+// جوه الفولدر: الحلقات مترتبة 1، 2، 3… وأي فيديو من غير رقم بييجي بعدهم
+const epOf = t => { const m = String(t || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/الحلق[ةه]\s*(\d+)/); return m ? +m[1] : 1e9; };
+const byEp = (L, f) => L.map((x, i) => [x, i]).sort((a, b) => epOf(f(a[0])) - epOf(f(b[0])) || a[1] - b[1]).map(x => x[0]);
 const fmt = d => { try { return new Date(d).toLocaleDateString('ar-EG',{day:'numeric',month:'long'}) } catch(e){ return '' } };
-window.TeamLib = { T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered };
+window.TeamLib = { T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, epOf, byEp };
 })();

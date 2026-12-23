@@ -1,7 +1,7 @@
 name: Library index (list of rendered files for the team pages)
 on:
   workflow_run:
-    workflows: ['Render videos', 'Review previews (smooth MP4 for the team page)']
+    workflows: ['Render videos', 'Review previews (smooth MP4 for the team page)', 'Team uploads']
     types: [completed]
   schedule:
     - cron: '17 */3 * * *'

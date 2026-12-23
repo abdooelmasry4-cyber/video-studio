@@ -8,7 +8,7 @@
 <main id="m"><div class="empty">⏳ بيحمّل…</div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone" id="ph"></div><div class="side" id="sd"></div></div>
 <div class="toast" id="toast"></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=8"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=9"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered } = TeamLib;
 let STATE = { feedback: [], videos: {}, renders: {}, requests: [] }, REV = [], ASSETS = [], RVA = [], LOOKS = [], PICK = null, TAB = 'R', FOLDER = null, OPEN = null;
@@ -114,7 +114,7 @@ function drawL(){
       <div class="stack">${x.it.slice(0,3).map(y => jpg(y.a.name)).filter(Boolean).map(u => `<img src="${u}" alt="" loading="lazy">`).join('') || '<div class="ic">📁</div>'}</div>
       <h3>${esc(x.s)}</h3><div class="meta">${x.it.length} فيديو</div></div>`).join('') + '</div>' : '<div class="empty">لسه مفيش فيديوهات في المكتبة.</div>';
     m.querySelectorAll('[data-f]').forEach(d => d.onclick = () => { FOLDER = d.dataset.f; draw(); }); return; }
-  const items = L.filter(x => x.s===FOLDER);
+  const items = TeamLib.byEp(L.filter(x => x.s===FOLDER), x => x.t);
   m.innerHTML = `<button class="btn b-d back" id="bk">→ رجوع للفولدرات</button><h2 style="margin:0 0 16px;font-size:24px">📁 ${esc(FOLDER)} <span class="meta">(${items.length})</span></h2><div class="grid">` + items.map(x => `<div class="card">
       <div class="poster" data-v="${esc(x.a.name)}" data-t="${esc(x.t)}">${jpg(x.a.name) ? `<img src="${jpg(x.a.name)}" alt="" loading="lazy">` : ''}<div class="play">▶</div></div>
       <div class="bd"><h3>${esc(x.t)}</h3><div class="meta">${fmt(x.a.created_at)} · ${(x.a.size/1048576).toFixed(1)} ميجا</div>
