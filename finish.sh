@@ -11,6 +11,8 @@ if [ "$CV" != "-" ] && [ -s "$CV" ]; then
   I+=(-i "$OUT.jpg"); PIC=(-map "$N:v:0" -c:v:1 copy -disposition:v:1 attached_pic); N=$((N+1))
   VM="[v]"; VC=(-c:v:0 libx264 -preset:v:0 fast -crf:v:0 17 -profile:v:0 high -colorspace:v:0 bt709 -color_primaries:v:0 bt709 -color_trc:v:0 bt709)
 fi
+# no new cover: keep the thumbnail that is already in the file
+if [ ${#PIC[@]} = 0 ] && "$FF" -i "$IN" 2>&1 | grep -q "attached pic"; then PIC=(-map 0:v:1 -c:v:1 copy -disposition:v:1 attached_pic); fi
 if [ "$MU" != "-" ] && [ -s "$CL" ]; then
   I+=(-i "$CL"); C=$N; N=$((N+1)); [ -n "$FC" ] && FC="$FC;"
   if [ "$MU" != "none" ] && [ -s "team/music/$MU.mp3" ]; then
