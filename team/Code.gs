@@ -38,6 +38,12 @@ function doGet(e) {
     rq.appendRow([new Date(), clean_(p.name, 40), clean_(p.look, 80), clean_(p.series, 60), clean_(p.note, 1000)]);
     return out_({ ok: true });
   }
+  // اختيارات الفريق: الموسيقى المثبتة، والفاتح/الغامق
+  if (a === 'pick') {
+    const id = clean_(p.id, 120), k = p.k === 'theme' ? 'theme' : 'music', val = String(p.v || '');
+    if (!/^[A-Za-z0-9._-]+$/.test(id) || !/^[a-z]{0,12}$/.test(val) || !p.name) return out_({ ok: false });
+    setPick_(id, k, val, p.name); return out_({ ok: true });
+  }
   if (a === 'render') {
     const id = clean_(p.id, 120);
     if (!/^[A-Za-z0-9_-]+$/.test(id)) return out_({ ok: false, err: 'id' });
@@ -45,10 +51,11 @@ function doGet(e) {
     if (done && p.again !== '1') return out_({ ok: true, already: true });
     const tok = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
     if (!tok) return out_({ ok: false, err: 'notoken' });
+    const mus = ((picks_()[id] || {}).music || {}).v || '';
     const r = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + '/actions/workflows/render.yml/dispatches', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' },
-      payload: JSON.stringify({ ref: 'main', inputs: { review: id } }) });
+      payload: JSON.stringify({ ref: 'main', inputs: mus ? { review: id, music: mus } : { review: id } }) });
     if (r.getResponseCode() !== 204) return out_({ ok: false, err: 'github ' + r.getResponseCode() });
     rn.appendRow([new Date(), id, clean_(p.name, 40)]);
     upsert_(vd, id + '.mp4', clean_(p.series, 60), true, clean_(p.title, 120));
@@ -100,9 +107,38 @@ function doGet(e) {
   const R = {};
   rn.getDataRange().getValues().slice(1).forEach(r => { R[r[1]] = { time: r[0], by: r[2] }; });
   const Q = rq.getDataRange().getValues().slice(1).map(r => ({ time: r[0], name: r[1], look: r[2], series: r[3], note: r[4] }));
-  return out_({ ok: true, feedback: f, videos: v, renders: R, requests: Q, hidden: H });
+  return out_({ ok: true, feedback: f, videos: v, renders: R, requests: Q, hidden: H, picks: picks_() });
 }
 
+function picksSheet_() { return sh_('picks', ['id', 'key', 'value', 'by', 'time']); }
+function setPick_(id, k, val, by) {
+  const L = LockService.getScriptLock(); L.waitLock(15000);
+  try { const s = picksSheet_(), rows = s.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) if (rows[i][0] === id && rows[i][1] === k) { s.getRange(i + 1, 3, 1, 3).setValues([[val, clean_(by, 40), new Date()]]); return; }
+    s.appendRow([id, k, val, clean_(by, 40), new Date()]);
+  } finally { L.releaseLock(); }
+}
+function picks_() {
+  const o = {}; picksSheet_().getDataRange().getValues().slice(1).forEach(r => { if (r[2] !== '') (o[r[0]] = o[r[0]] || {})[r[1]] = { v: String(r[2]), by: r[3], t: r[4] }; });
+  return o;
+}
+// كفر من أي حد في الفريق: صورة JPG بس، ولفيديو موجود فعلًا
+function cover_(p) {
+  const id = String(p.id || ''), img = String(p.img || '');
+  if (!/^[A-Za-z0-9._-]{3,150}$/.test(id) || !p.name) return out_({ ok: false, err: 'id' });
+  if (img.indexOf('/9j/') !== 0 || img.length > 3000000) return out_({ ok: false, err: 'img' });
+  const lib = p.kind === 'lib';
+  const known = lib ? sh_('videos', ['name', 'series', 'shown', 'title']).getDataRange().getValues().some(r => r[0] === id + '.mp4') : gh_('review/' + id + '.html').code === 200;
+  if (!known) return out_({ ok: false, err: 'video' });
+  const c = putFile_('covers/' + id + '.jpg', img, 'cover: ' + id);
+  if (c !== 200 && c !== 201) return out_({ ok: false, err: 'github ' + c });
+  setPick_(id, 'cover', String(Date.now()), p.name);
+  if (lib) {
+    const r = ghx_('https://api.github.com/repos/' + REPO + '/actions/workflows/cover.yml/dispatches', 'post', JSON.stringify({ ref: 'main', inputs: { name: id } }));
+    if (r.code !== 204) return out_({ ok: false, err: 'github ' + r.code });
+  }
+  return out_({ ok: true });
+}
 // إضافة فيديو للمراجعة من صفحة التحكم (بيرفع الصفحة على GitHub)
 function gh_(path, method, body) {
   const tok = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
@@ -120,6 +156,7 @@ function putFile_(path, b64, msg) {
 function doPost(e) {
   let p; try { p = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, err: 'json' }); }
   if (p.a === 'upart' || p.a === 'updone') return upload_(p);
+  if (p.a === 'cover') return cover_(p);
   if (p.pin !== ADMIN_PIN) return out_({ ok: false, err: 'pin' });
   if (p.a === 'ladd') return addLook_(p);
   if (p.a !== 'radd') return out_({ ok: false });

@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       review: {description: 'review page id to render (team page button)', required: false, default: ''}
+      music: {description: 'music picked by the team', required: false, default: ''}
 permissions:
   contents: write
   issues: write
@@ -62,15 +63,23 @@ jobs:
           if gh release download review -p "${B}__${S}.mp4" -D pre 2>/dev/null; then
             mv "pre/${B}__${S}.mp4" "output/$B.mp4"
             gh release download review -p "${B}__${S}.pv.mp4" -D pre 2>/dev/null && mv "pre/${B}__${S}.pv.mp4" "output/$B.preview.mp4"
+            gh release download review -p "${B}__${S}.clean.m4a" -D pre 2>/dev/null && mv "pre/${B}__${S}.clean.m4a" "output/$B.clean.m4a"
             gh release download review -p "${B}__${S}.jpg" -D pre 2>/dev/null && mv "pre/${B}__${S}.jpg" "output/$B.jpg"
             echo "done=1" >> "$GITHUB_OUTPUT"
           fi
+          true
       - name: Render
         if: steps.reuse.outputs.done != '1'
         run: |
           CHROME_PATH=$(which google-chrome || which google-chrome-stable || which chromium) \
           FFMPEG_PATH=$(node -e "console.log(require('ffmpeg-static'))") \
           PROGRESS_FILE=/tmp/prog.json WORKERS=4 node render.mjs "input/${{ matrix.file }}" output 30
+      - name: Team picks (cover + music)
+        env: {MU: '${{ github.event.inputs.music }}', F: '${{ matrix.file }}'}
+        run: |
+          B="${F%.html}"; C="covers/$B.jpg"; [ -s "$C" ] || C=-; K="output/$B.clean.m4a"; [ -s "$K" ] || K=-
+          { [[ "$MU" =~ ^[a-z]{2,12}$ ]] && [ "$K" != - ]; } || MU=-
+          if [ "$C" != - ] || [ "$MU" != - ]; then FFMPEG_PATH=$(node -e "console.log(require('ffmpeg-static'))") bash finish.sh "output/$B.mp4" "output/$B" "$C" "$MU" "$K"; fi
       - name: Publish
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |

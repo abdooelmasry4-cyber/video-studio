@@ -1,7 +1,7 @@
 name: Library index (list of rendered files for the team pages)
 on:
   workflow_run:
-    workflows: ['Render videos', 'Review previews (smooth MP4 for the team page)', 'Team uploads']
+    workflows: ['Render videos', 'Review previews (smooth MP4 for the team page)', 'Team uploads', 'Cover on a finished video']
     types: [completed]
   schedule:
     - cron: '17 */3 * * *'
@@ -25,7 +25,7 @@ jobs:
           done
           # copies served by the site itself (iPhone refuses GitHub release links)
           mkdir -p pv
-          jq -r '.[]|.id+"__"+.sha+".pv.mp4"' team/review.json | sort -u > want_r.tmp
+          jq -r '.[]|(.id+"__"+.sha)|(.+".pv.mp4", .+".clean.m4a")' team/review.json | sort -u > want_r.tmp
           jq -r '.[].name' review.tmp > have_r.tmp; jq -r '.[].name' videos.tmp > have_v.tmp
           URL=$(grep -o "https://script[^']*" team/config.js)
           if curl -sL -m 60 "$URL?a=state" | jq -er '.videos|to_entries[]|select(.value.shown==true)|.key' > shown.tmp; then
@@ -35,7 +35,7 @@ jobs:
             while IFS= read -r n; do [ -n "$n" ] || continue; [ -s "pv/$n" ] && continue; grep -qxF "$n" "$H" || continue
               gh release download "$T" -p "$n" -D pv --clobber || true; done < "$W"; done
           cat want_r.tmp want_v.tmp > want.tmp
-          for f in pv/*.mp4; do [ -e "$f" ] || continue; grep -qxF "$(basename "$f")" want.tmp || rm -f "$f"; done
+          for f in pv/*.mp4 pv/*.m4a; do [ -e "$f" ] || continue; grep -qxF "$(basename "$f")" want.tmp || rm -f "$f"; done
           ls pv | jq -R . | jq -cs . > pv.tmp
           jq -cn --slurpfile p pv.tmp --slurpfile v videos.tmp --slurpfile r review.tmp '{videos:$v[0],review:$r[0],pv:$p[0]}' > team/assets.json
           rm -f *.tmp

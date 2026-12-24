@@ -103,6 +103,13 @@ for (const file of files) {
   if (ours && await probe.evaluate(() => typeof window.__mixAudio === 'function')) {
     audioPath = path.join(tmp, 'mix.wav'); fs.writeFileSync(audioPath, Buffer.from(await probe.evaluate(() => window.__mixAudio()), 'base64'));
   }
+  // voice + SFX without music, so the team can try another music in review and the final file is mixed without a new render
+  const cm = html.match(/<script[^>]*id="voice-clean-b64"[^>]*>([^<]+)<\/script>/i); let cleanWav = null;
+  if (ours && cm) { try {
+    const cf = path.join(tmp, 'clean.html'); fs.writeFileSync(cf, html.replace(/(<script[^>]*id="voice-b64"[^>]*>)[^<]+/i, (_, a) => a + cm[1].trim()));
+    const cp = await openPage(browser, cf, W, H, ours); cleanWav = path.join(tmp, 'clean.wav');
+    fs.writeFileSync(cleanWav, Buffer.from(await cp.evaluate(() => window.__mixAudio()), 'base64')); await cp.close();
+  } catch (e) { console.log('clean track skipped:', e.message); cleanWav = null; } }
   const dur = Number(side.dur) || await probe.evaluate(() => {
     if (window.__post && +window.__post.dur > 0) return +window.__post.dur;
     if (typeof DUR !== 'undefined' && +DUR > 0) return +DUR;
@@ -160,6 +167,7 @@ for (const file of files) {
   a2.push('-c:v:0', 'copy'); if (audioPath) a2.push('-af', 'apad', '-c:a', 'aac', '-b:a', '192k');
   a2.push('-t', vlen, '-movflags', '+faststart', out);
   await run(a2);
+  if (cleanWav) await run(['-i', cleanWav, '-af', 'apad', '-t', vlen, '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', path.join(outDir, `${name}.clean.m4a`)]);
   // light copy for smooth playback inside the studio + poster frame
   const pw = W >= H ? 1280 : 720, ph = Math.round(pw * H / W / 2) * 2;
   await run(['-i', out, '-map', '0:v:0', '-map', '0:a?', '-vf', `scale=${pw}:${ph}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-maxrate', '2500k', '-bufsize', '5000k', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', path.join(outDir, `${name}.preview.mp4`)]);

@@ -33,5 +33,47 @@ const rendered = (v, A) => { const a = A.find(x => x.name === v.id + '.mp4'); re
 const epOf = t => { const m = String(t || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/الحلق[ةه]\s*(\d+)/); return m ? +m[1] : 1e9; };
 const byEp = (L, f) => L.map((x, i) => [x, i]).sort((a, b) => epOf(f(a[0])) - epOf(f(b[0])) || a[1] - b[1]).map(x => x[0]);
 const fmt = d => { try { return new Date(d).toLocaleDateString('ar-EG',{day:'numeric',month:'long'}) } catch(e){ return '' } };
-window.TeamLib = { T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, epOf, byEp };
+// ===== كفر الفيديو: أي حد يختار صورة، تتظبط 9:16، ويتحط عليها لوجو أحمد لو حب =====
+const pickOf = (S, id, k) => (((S.picks || {})[id] || {})[k]) || null;
+const LOCAL = {}; // الكفر اللي لسه مرفوع بيبان على طول
+const coverOf = (S, id) => LOCAL[id] || (pickOf(S, id, 'cover') ? `https://raw.githubusercontent.com/${T.REPO}/main/covers/${encodeURIComponent(id)}.jpg?v=${pickOf(S, id, 'cover').v}` : '');
+const loadImg = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('الصورة ما اتفتحتش')); i.src = u; });
+function askCover(id, kind, name, done){
+  const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.style.display = 'none'; document.body.appendChild(f);
+  f.onchange = async () => { const file = f.files[0]; f.remove(); if (!file) return;
+    const url = URL.createObjectURL(file); let im; try { im = await loadImg(url); } catch(e){ alert('الصورة ما اتفتحتش، جرّب صورة JPG أو PNG'); return; }
+    const w = document.createElement('div'); w.className = 'cvbox';
+    w.innerHTML = '<div class="cvin"><h2>كفر الفيديو</h2><canvas width="1080" height="1920"></canvas><label class="cvl"><input type="checkbox"> ضيف لوجو أحمد فوق</label><div class="row"><button class="btn b-g" data-ok>✅ حطه على الفيديو</button><button class="btn b-d" data-no>إلغاء</button></div><div class="meta" data-m></div></div>';
+    document.body.appendChild(w); const c = w.querySelector('canvas'), x = c.getContext('2d'), ck = w.querySelector('input'); let logo = null;
+    const paint = async () => { const k = Math.max(1080 / im.naturalWidth, 1920 / im.naturalHeight), a = im.naturalWidth * k, b = im.naturalHeight * k; x.fillStyle = '#000'; x.fillRect(0, 0, 1080, 1920); x.drawImage(im, (1080 - a) / 2, (1920 - b) / 2, a, b);
+      if (ck.checked) { logo = logo || await loadImg('team/logo_w.png'); const lw = 270; x.drawImage(logo, 540 - lw / 2, 50, lw, lw * logo.naturalHeight / logo.naturalWidth); } };
+    await paint(); ck.onchange = paint; const close = () => { w.remove(); URL.revokeObjectURL(url); };
+    w.querySelector('[data-no]').onclick = close;
+    w.querySelector('[data-ok]').onclick = async e => { e.target.disabled = true; const M = w.querySelector('[data-m]'); M.textContent = '⏳ بيترفع…';
+      try { const d = c.toDataURL('image/jpeg', .9);
+        const r = await (await fetch(T.SCRIPT_URL, { method:'POST', body: JSON.stringify({ a:'cover', id, kind, name, img: d.split(',')[1] }) })).json();
+        if (!r.ok) throw new Error(r.err || 'x'); LOCAL[id] = d; close(); done && done(true); }
+      catch(err){ M.textContent = '❌ ما اترفعش (' + err.message + ')، جرّب تاني'; e.target.disabled = false; } }; };
+  f.click();
+}
+// ===== الموسيقى أثناء المراجعة: الفيديو بيتكتم، والصوت الصافي + الموسيقى المختارة بيشتغلوا مكانه بالتزامن =====
+let MUSIC = null, AC = null; const BUF = {};
+const musicList = async () => MUSIC || (MUSIC = await (await fetch('team/music.json?1')).json());
+function mixer(v, cleanUrl){
+  let cur = 'orig', src = null, gen = 0, dead = false; const a = new Audio(); a.preload = 'auto'; a.src = cleanUrl;
+  const stopBed = () => { gen++; if (src) { try { src.stop(); } catch(e){} src = null; } };
+  const bed = async () => { stopBed(); if (cur === 'orig' || cur === 'none' || v.paused || dead) return; const g = gen, id = cur;
+    if (!BUF[id]) { const b = await (await fetch(`team/music/${id}.mp3`)).arrayBuffer(); BUF[id] = await new Promise((ok, no) => AC.decodeAudioData(b, ok, no)); }
+    if (g !== gen || v.paused || dead) return; src = AC.createBufferSource(); src.buffer = BUF[id]; src.loop = true; src.connect(AC.destination); src.start(0, v.currentTime % BUF[id].duration); };
+  const sync = () => { if (cur !== 'orig' && Math.abs(a.currentTime - v.currentTime) > .12) a.currentTime = v.currentTime; };
+  const go = () => { if (cur === 'orig') return; sync(); a.play().catch(() => {}); bed(); }, halt = () => { a.pause(); stopBed(); };
+  const H = { playing: go, pause: halt, waiting: halt, seeked: () => { sync(); if (!v.paused) go(); }, timeupdate: sync, ended: halt };
+  for (const k in H) v.addEventListener(k, H[k]);
+  a.onerror = () => { if (cur !== 'orig') api_.set('orig'); };
+  const api_ = { get cur(){ return cur; }, set(id){ cur = id; if (id !== 'orig') { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume && AC.resume(); }
+      v.muted = id !== 'orig'; if (id === 'orig') { halt(); return; } if (v.paused) { a.load(); return; } go(); },
+    kill(){ dead = true; halt(); a.removeAttribute('src'); for (const k in H) v.removeEventListener(k, H[k]); } };
+  return api_;
+}
+window.TeamLib = { pickOf, coverOf, askCover, musicList, mixer, LOCALCOVER: LOCAL, pv: () => (IDX && IDX.pv) || [], T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, epOf, byEp };
 })();

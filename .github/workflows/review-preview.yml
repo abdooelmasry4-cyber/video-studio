@@ -54,5 +54,5 @@ jobs:
         run: |
           B="${N%__*}"; cd output
           mv "$N.preview.mp4" "$N.pv.mp4"; ls
-          gh release upload review "$N.mp4" "$N.pv.mp4" $( [ -f "$N.jpg" ] && echo "$N.jpg") --clobber
+          gh release upload review "$N.mp4" "$N.pv.mp4" $( [ -f "$N.jpg" ] && echo "$N.jpg") $( [ -f "$N.clean.m4a" ] && echo "$N.clean.m4a") --clobber
           for a in $(gh release view review --json assets -q '.assets[].name' | grep "^${B}__" | grep -v "^$N\."); do gh release delete-asset review "$a" -y || true; done

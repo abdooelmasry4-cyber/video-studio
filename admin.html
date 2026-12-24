@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>التحكم — مكتبة الفريق</title><meta name="robots" content="noindex"><link rel="manifest" href="admin.webmanifest"><meta name="theme-color" content="#06070a"><link rel="apple-touch-icon" href="team/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="تحكم عبده">
-<link rel="stylesheet" href="team/team.css?v=7"></head><body>
+<link rel="stylesheet" href="team/team.css?v=8"></head><body>
 <div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
 <header><img src="team/logo.png" alt=""><h1>لوحة التحكم (عبده بس)</h1>
 <div class="tabs" id="tabs" style="display:none"><button class="tab on" id="tR">🎬 المراجعة <b id="rn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button><button class="tab" id="tA">كل الفيديوهات</button><button class="tab" id="tL">المكتبة</button><button class="tab" id="tP">📸 صور أحمد</button><button class="tab" id="tQ">📩 طلبات أحمد <b id="qn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button></div>
@@ -9,9 +9,13 @@
 <main id="m"><div class="card"><div class="bd"><h3>اكتب الرقم السري</h3><input type="password" id="pin" inputmode="numeric"><button class="btn b-y" id="go">دخول</button><div class="meta" id="msg"></div></div></div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone"><video id="modV" controls playsinline></video></div><div class="side"><h2 id="modT"></h2></div></div>
 <div class="modal" id="pick" style="align-items:flex-start"><div style="width:100%;max-width:1100px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 id="pickT" style="margin:0"></h2><button class="btn b-d" id="pickX" style="flex:none">✕ قفل</button></div><div id="pickL"></div></div></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=9"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=10"></script>
 <script>
-const { T, $, st, esc, api, rel, dl, nice, fmt, rendered } = TeamLib;
+const { T, $, st, esc, api, rel, dl, nice, fmt, rendered, pickOf, coverOf, askCover, musicList } = TeamLib; let MUS = []; musicList().then(l => MUS = l).catch(() => {});
+const cvBtn = (id, k) => `<button class="btn b-d" data-cv="${esc(id)}" data-ck="${k}">🖼 غيّر الكفر</button>`;
+const cvBind = () => document.querySelectorAll('#m [data-cv]').forEach(b => b.onclick = () => askCover(b.dataset.cv, b.dataset.ck, 'عبده', () => { b.textContent = b.dataset.ck === 'lib' ? '✅ بيتركب في حوالي 5 دقايق' : '✅ اتحط'; if (b.dataset.ck === 'rev') draw(); }));
+const chips = v => { const m = pickOf(STATE, v.id, 'music'), t = v.group && pickOf(STATE, v.group, 'theme'), c = pickOf(STATE, v.id, 'cover'), mu = m && (m.v === 'none' ? { ic:'🔇', name:'من غير موسيقى' } : MUS.find(x => x.id === m.v)), o = [];
+  if (v.group) o.push(v.theme === 'light' ? '<span>☀️ فاتح</span>' : '<span>🌙 غامق</span>'); if (t && t.v === v.theme) o.push(`<span>📌 ${esc(t.by)} ثبّت الشكل ده</span>`); if (mu) o.push(`<span>📌 ${mu.ic} ${esc(mu.name)} — ${esc(m.by)}</span>`); if (c) o.push(`<span>🖼 كفر من ${esc(c.by)}</span>`); return o.length ? '<div class="pk">' + o.join('') + '</div>' : ''; };
 let PIN = st.get('admin_pin') || '', STATE = { videos:{}, feedback:[] }, ASSETS = [], Q = '', TAB = 'R', FOLDER = null, REV = [];
 async function login(p){ if (!T.SCRIPT_URL) { $('msg').textContent = 'لسه محتاجين نجهز الجدول ونحط رابطه.'; return; }
   const r = await api({ a:'check', pin:p }); if (!r.ok) { $('msg').textContent = 'الرقم غلط'; return; } PIN = p; st.set('admin_pin', p); $('tabs').style.display = 'flex'; await load(); }
@@ -51,9 +55,9 @@ function drawR(){
      <button class="btn b-g" id="aGo">ارفعه للمراجعة</button><div class="meta" id="aM"></div></div></div>
    <div class="note">الفيديو اللي بيترندر بيختفي من المراجعة لوحده ويفضل في المكتبة. «شيل من المراجعة» بيخفي الفيديو عن الفريق على طول، وتقدر ترجّعه في أي وقت. ردودك على التعديلات بتظهر للفريق تحت التعديل نفسه.</div>
    <div class="grid">` + L.map(v => { const f = FB(v.id), h = HID()[v.id], dn = rendered(v, ASSETS), op = f.filter(x => x.type==='edit' && x.status!=='done').length;
-    return `<div class="card" style="${h || dn ? 'opacity:.55' : ''}">${v.cover ? `<img class="thumb" style="max-height:220px" src="${esc(v.cover)}" alt="" loading="lazy">` : ''}<div class="bd">
+    return `<div class="card" style="${h || dn ? 'opacity:.55' : ''}">${coverOf(STATE, v.id) || v.cover ? `<img class="thumb" style="max-height:220px" src="${esc(coverOf(STATE, v.id) || v.cover)}" alt="" loading="lazy">` : ''}<div class="bd">
       <span class="chip">${esc(v.series)}</span>${h ? ' <span class="chip" style="background:var(--r);color:#fff">مخفي</span>' : ''}${dn ? ' <span class="chip" style="background:var(--g);color:#111">🎬 اترندر، اختفى من المراجعة</span>' : ''}${op && !dn ? ` <span class="chip" style="background:var(--y);color:#111">✏️ ${op} تعديل مستني</span>` : ''}
-      <h3>${esc(v.title)}</h3><div class="meta">${fmt(v.date)}</div>
+      <h3>${esc(v.title)}</h3><div class="meta">${fmt(v.date)}</div>${chips(v)}${dn ? '' : cvBtn(v.id, 'rev')}
       <div class="row"><a class="btn b-y" href="${esc(v.file)}" target="_blank">▶ افتح</a>${dn ? '' : `<button class="btn ${h ? 'b-g' : 'b-r'}" data-h="${esc(v.id)}" data-hv="${h ? '0' : '1'}">${h ? '↩ رجّعه للمراجعة' : '🗑 شيله من المراجعة'}</button>`}</div>
       ${f.length ? '<div class="cms" style="max-height:none">' + f.filter(x => x.type!=='reply').reverse().map(x => cmA(x, f)).join('') + '</div>' : '<div class="meta">لسه مفيش تعليقات.</div>'}</div></div>`; }).join('') + '</div>';
   const m = $('m');
@@ -62,7 +66,7 @@ function drawR(){
   m.querySelectorAll('[data-ri]').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') m.querySelector(`[data-rp="${i.dataset.ri}"]`).click(); });
   m.querySelectorAll('[data-dn]').forEach(b => b.onclick = async () => { b.disabled = true; if (await act({ a:'done', ref:b.dataset.dn, v:b.dataset.v })) await reload(); });
   m.querySelectorAll('[data-del]').forEach(b => b.onclick = async e => { e.preventDefault(); if (!confirm('تمسح التعليق ده؟')) return; if (await act({ a:'fbdel', ref:b.dataset.del })) await reload(); });
-  $('aGo').onclick = addRev;
+  $('aGo').onclick = addRev; cvBind();
 }
 async function act(o){ let r; try { r = await api(Object.assign({ pin:PIN }, o)); } catch(e){ r = {}; } if (!r.ok) { alert('ما اتسجلش — جرب تاني (لو أول مرة: لازم تحدّث كود الجدول)'); return false; } return true; }
 async function reload(){ try { STATE = await api({ a:'state' }); } catch(e){} draw(); }
@@ -125,7 +129,7 @@ function drawA(){
       <div class="meta">${fmt(a.created_at)}</div>
       <div class="row" style="align-items:center"><select data-s="${esc(a.name)}">${opts(v.series || 'أخرى')}</select>
       <button class="sw ${v.shown?'on':''}" data-v="${esc(a.name)}" title="إظهار للفريق"></button><b style="flex:none">${v.shown?'ظاهر':'مخفي'}</b></div>
-      <button class="btn b-y" data-p="${esc(a.name)}">▶ معاينة</button></div></div>`; }).join('') + '</div>';
+      <button class="btn b-y" data-p="${esc(a.name)}">▶ معاينة</button>${v.series ? cvBtn(a.name.slice(0,-4), 'lib') : ''}</div></div>`; }).join('') + '</div>';
   $('q').oninput = e => { Q = e.target.value.toLowerCase(); draw(); const q = $('q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); };
   bind();
 }
@@ -141,7 +145,7 @@ function drawL(){
     <h2 style="margin:0 0 14px">📁 ${esc(FOLDER)}</h2>` + (items.length ? '<div class="grid">' + items.map(a => { const j = jpgOf(a.name);
     return `<div class="card">${j ? `<img class="thumb" style="max-height:260px;cursor:pointer" data-p="${esc(a.name)}" src="${dl(j.name)}" alt="">` : ''}<div class="bd">
       <h3>${esc(titleOf(a.name))}</h3><div class="meta">${fmt(a.created_at)}</div>
-      <button class="btn b-y" data-p="${esc(a.name)}">▶ معاينة</button>
+      <button class="btn b-y" data-p="${esc(a.name)}">▶ معاينة</button>${cvBtn(a.name.slice(0,-4), 'lib')}
       <div class="row" style="align-items:center"><span class="meta" style="flex:none">انقله لـ</span><select data-s="${esc(a.name)}">${opts(FOLDER)}</select></div>
       <button class="btn b-r" data-rm="${esc(a.name)}">🗑 شيله من المكتبة</button></div></div>`; }).join('') + '</div>' : '<div class="empty">الفولدر فاضي. دوس «ضيف فيديو».</div>');
   $('bk').onclick = () => { FOLDER = null; draw(); };
@@ -171,7 +175,7 @@ function openPick(){
     if (await set(b.dataset.ad, { shown:'1', series:FOLDER, title:titleOf(b.dataset.ad) })) b.closest('.card').remove(); });
   $('pick').classList.add('on');
 }
-function bind(){
+function bind(){ cvBind();
   document.querySelectorAll('#m [data-p]').forEach(b => b.onclick = () => play(b.dataset.p));
   document.querySelectorAll('#m [data-v]').forEach(b => b.onclick = async () => { const n = b.dataset.v, on = !V()[n]?.shown; b.disabled = true;
     await set(n, { shown: on ? '1' : '0', series: document.querySelector(`#m [data-s="${CSS.escape(n)}"]`).value, title: titleOf(n) }); });
