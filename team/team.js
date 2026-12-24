@@ -66,20 +66,21 @@ function askCover(id, kind, name, done){
 // ===== الموسيقى أثناء المراجعة: الفيديو بيتكتم، والصوت الصافي + الموسيقى المختارة بيشتغلوا مكانه بالتزامن =====
 let MUSIC = null, AC = null; const BUF = {};
 const musicList = async () => MUSIC || (MUSIC = await (await fetch('team/music.json?1')).json());
+// cleanUrl = null: الفيديو نفسه من غير موسيقى، فصوته بيفضل شغال والموسيقى بتتحط فوقه
 function mixer(v, cleanUrl){
-  let cur = 'orig', src = null, gen = 0, dead = false; const a = new Audio(); a.preload = 'auto'; a.src = cleanUrl;
+  let cur = 'orig', src = null, gen = 0, dead = false; const own = !cleanUrl, a = own ? null : new Audio(); if (a) { a.preload = 'auto'; a.src = cleanUrl; }
   const stopBed = () => { gen++; if (src) { try { src.stop(); } catch(e){} src = null; } };
   const bed = async () => { stopBed(); if (cur === 'orig' || cur === 'none' || v.paused || dead) return; const g = gen, id = cur;
     if (!BUF[id]) { const b = await (await fetch(`team/music/${id}.mp3`)).arrayBuffer(); BUF[id] = await new Promise((ok, no) => AC.decodeAudioData(b, ok, no)); }
     if (g !== gen || v.paused || dead) return; src = AC.createBufferSource(); src.buffer = BUF[id]; src.loop = true; src.connect(AC.destination); src.start(0, v.currentTime % BUF[id].duration); };
-  const sync = () => { if (cur !== 'orig' && Math.abs(a.currentTime - v.currentTime) > .12) a.currentTime = v.currentTime; };
-  const go = () => { if (cur === 'orig') return; sync(); a.play().catch(() => {}); bed(); }, halt = () => { a.pause(); stopBed(); };
+  const sync = () => { if (a && cur !== 'orig' && Math.abs(a.currentTime - v.currentTime) > .12) a.currentTime = v.currentTime; };
+  const go = () => { if (cur === 'orig') return; sync(); if (a) a.play().catch(() => {}); bed(); }, halt = () => { if (a) a.pause(); stopBed(); };
   const H = { playing: go, pause: halt, waiting: halt, seeked: () => { sync(); if (!v.paused) go(); }, timeupdate: sync, ended: halt };
   for (const k in H) v.addEventListener(k, H[k]);
-  a.onerror = () => { if (cur !== 'orig') api_.set('orig'); };
-  const api_ = { get cur(){ return cur; }, set(id){ cur = id; if (id !== 'orig') { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume && AC.resume(); }
-      v.muted = id !== 'orig'; if (id === 'orig') { halt(); return; } if (v.paused) { a.load(); return; } go(); },
-    kill(){ dead = true; halt(); a.removeAttribute('src'); for (const k in H) v.removeEventListener(k, H[k]); } };
+  if (a) a.onerror = () => { if (cur !== 'orig') api_.set('orig'); };
+  const api_ = { own, get cur(){ return cur; }, set(id){ cur = id; if (id !== 'orig') { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume && AC.resume(); }
+      v.muted = !own && id !== 'orig'; if (id === 'orig') { halt(); return; } if (v.paused) { if (a) a.load(); return; } go(); },
+    kill(){ dead = true; halt(); if (a) a.removeAttribute('src'); for (const k in H) v.removeEventListener(k, H[k]); } };
   return api_;
 }
 window.TeamLib = { isBack, applyBack, pickOf, coverOf, askCover, musicList, mixer, LOCALCOVER: LOCAL, pv: () => (IDX && IDX.pv) || [], T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, epOf, byEp };

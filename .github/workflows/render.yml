@@ -78,6 +78,7 @@ jobs:
         env: {MU: '${{ github.event.inputs.music }}', F: '${{ matrix.file }}'}
         run: |
           B="${F%.html}"; C="covers/$B.jpg"; [ -s "$C" ] || C=-; K="output/$B.clean.m4a"; [ -s "$K" ] || K=-
+          [ "$K" = - ] && jq -e --arg b "$B" 'any(.[]; .id==$b and .nomusic==true)' team/review.json >/dev/null && K="output/$B.mp4"
           { [[ "$MU" =~ ^[a-z]{2,12}$ ]] && [ "$K" != - ]; } || MU=-
           if [ "$C" != - ] || [ "$MU" != - ]; then FFMPEG_PATH=$(node -e "console.log(require('ffmpeg-static'))") bash finish.sh "output/$B.mp4" "output/$B" "$C" "$MU" "$K"; fi
       - name: Publish

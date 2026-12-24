@@ -8,7 +8,7 @@
 <main id="m"><div class="empty">⏳ بيحمّل…</div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone" id="ph"></div><div class="side" id="sd"></div></div>
 <div class="toast" id="toast"></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=11"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=12"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, pickOf, coverOf, askCover, musicList, mixer } = TeamLib;
 let MUS = [], MIX = null, SEL = {}; musicList().then(l => MUS = l).catch(() => {});
@@ -101,12 +101,12 @@ function overlay(){ const v = REV.find(x => x.id === OPEN), ph = $('ph'); if (!v
   if (sib(v).length > 1) { const d = document.createElement('div'); d.className = 'thm'; d.innerHTML = sib(v).map(x => `<button data-th="${esc(x.id)}" class="${x === v ? 'on' : ''}">${TH[x.theme] || esc(x.theme)}</button>`).join(''); ph.appendChild(d);
     d.querySelectorAll('button').forEach(b => b.onclick = () => { const n = REV.find(x => x.id === b.dataset.th); if (n === v) return; SEL[v.group] = n.theme; const vv = ph.querySelector('video'), at = vv ? vv.currentTime : 0, mu = MIX ? MIX.cur : null; openRev(n.id, false, at, mu); }); }
   if (MIX) { const pk = (pickOf(STATE, v.id, 'music') || {}).v || 'orig', d = document.createElement('div'); d.className = 'mus';
-    d.innerHTML = [{ id:'orig', ic:'🎵', name:'اللي في الفيديو' }, ...MUS, { id:'none', ic:'🔇', name:'من غير موسيقى' }].map(m => `<button data-mu="${m.id}" aria-label="${esc(m.name)}" class="${MIX.cur === m.id ? 'on' : ''} ${pk === m.id ? 'fx' : ''}">${m.ic}<i>${esc(m.name)}</i></button>`).join(''); ph.appendChild(d);
+    d.innerHTML = (MIX.own ? [{ id:'orig', ic:'🔇', name:'من غير موسيقى' }, ...MUS] : [{ id:'orig', ic:'🎵', name:'اللي في الفيديو' }, ...MUS, { id:'none', ic:'🔇', name:'من غير موسيقى' }]).map(m => `<button data-mu="${m.id}" aria-label="${esc(m.name)}" class="${MIX.cur === m.id ? 'on' : ''} ${pk === m.id ? 'fx' : ''}">${m.ic}<i>${esc(m.name)}</i></button>`).join(''); ph.appendChild(d);
     d.querySelectorAll('button').forEach(b => b.onclick = () => { MIX.set(b.dataset.mu); const vv = ph.querySelector('video'); if (vv && vv.paused) vv.play().catch(() => {}); overlay(); refreshSide(); }); } }
 function openRev(id, web, at, mu){
   killMix(); const v = REV.find(x => x.id === id); OPEN = id; const pv = v.lib ? v.id + '.mp4' : web ? null : pvOf(v);
   if (pv) { $('ph').innerHTML = `<video ${cvr(v) ? `poster="${esc(cvr(v))}"` : ''} controls autoplay playsinline preload="auto"></video>`; const el = $('ph').querySelector('video');
-    const cl = pv.replace(/\.pv\.mp4$/, '.clean.m4a'); if (!v.lib && TeamLib.pv().includes(cl)) { MIX = mixer(el, 'pv/' + encodeURIComponent(cl)); const p0 = mu || (pickOf(STATE, id, 'music') || {}).v; if (p0) MIX.set(p0); }
+    const cl = pv.replace(/\.pv\.mp4$/, '.clean.m4a'); if (!v.lib && (v.nomusic || TeamLib.pv().includes(cl))) { MIX = mixer(el, TeamLib.pv().includes(cl) ? 'pv/' + encodeURIComponent(cl) : null); const p0 = mu || (pickOf(STATE, id, 'music') || {}).v; if (p0) MIX.set(p0); }
     mount(el, pv, () => { if (OPEN !== id) return; v.lib ? toast('الفيديو ما اشتغلش هنا، جرّب تاني') : openRev(id, true); }); if (at) el.addEventListener('loadedmetadata', () => { el.currentTime = at; }, { once: true }); overlay(); refreshSide(); $('mod').classList.add('on'); return; }
   $('ph').innerHTML = `<iframe src="${esc(v.file)}" allow="autoplay; fullscreen" title="${esc(v.title)}"></iframe>`;
   const fr = $('ph').querySelector('iframe');
@@ -117,6 +117,7 @@ function openRev(id, web, at, mu){
 function ctl(w){ const vv = $('ph').querySelector('video'); if (vv) { if (w === 'restart') { vv.currentTime = 0; vv.play(); } else vv.paused ? vv.play() : vv.pause(); return; } try { const d = $('ph').querySelector('iframe').contentDocument; d.getElementById(w).click(); } catch(e){} }
 function pinBox(v){ const pk = (pickOf(STATE, v.id, 'music') || {}).v || 'orig', th = v.group && (pickOf(STATE, v.group, 'theme') || {}).v; let h = '';
   if (MIX) h += MIX.cur === pk ? '<div class="note" style="margin:0">🎵 جرّب الموسيقى من الأيقونات اللي على الفيديو، ولما تعجبك واحدة ثبّتها.</div>' : `<button class="btn b-g" id="pinM">📌 ثبّت الموسيقى دي على الفيديو</button>`;
+  else h += `<div class="meta">${v.lib || pvOf(v) ? '🎵 موسيقى الفيديو ده مدموجة مع الصوت، فمش هينفع تتغير من هنا.' : '🎵 اختيار الموسيقى بيظهر أول ما النسخة السريعة تخلص.'}</div>`;
   if (sib(v).length > 1 && th !== v.theme) h += `<button class="btn b-g" id="pinT">📌 ثبّت الشكل ده (${TH[v.theme] || ''})</button>`;
   return h; }
 function refreshSide(){
