@@ -124,7 +124,8 @@ function refreshSide(){
     <div class="row"><button class="btn b-y" id="cP">⏯ تشغيل / إيقاف</button><button class="btn b-d" id="cR">↺ من الأول</button><button class="btn b-d" id="cF">⛶ ملء الشاشة</button></div>
     ${pvOf(v) ? '' : '<div class="note" style="margin:0">⏳ النسخة السريعة من الفيديو بتتجهز (دقايق)، ودي النسخة التفاعلية لحد ما تخلص.</div>'}${pinBox(v)}${actions(v)}`;
   const pm = $('pinM'), pt = $('pinT');
-  if (pm) pm.onclick = () => { const c = MIX.cur; pin(v.id, 'music', c === 'orig' ? '' : c, '📌 الموسيقى اتثبتت، وهتطلع كده في الرندر', pm); };
+  if (pm) pm.onclick = () => { const c = MIX.cur; STATE.picks = STATE.picks || {}; for (const x of sib(v)) if (x !== v) api({ a:'pick', id: x.id, k:'music', v: c === 'orig' ? '' : c, name: me() }).then(r => { if (r.ok) ((STATE.picks[x.id] = STATE.picks[x.id] || {}).music = c === 'orig' ? null : { v: c, by: me() }); }).catch(() => {});
+    pin(v.id, 'music', c === 'orig' ? '' : c, '📌 الموسيقى اتثبتت، وهتطلع كده في الرندر', pm); };
   if (pt) pt.onclick = () => pin(v.group, 'theme', v.theme, '📌 اتثبت: ' + TH[v.theme], pt);
   $('cF').onclick = () => { const el = $('ph').querySelector('video') || $('ph').querySelector('iframe'); try { (el.requestFullscreen || el.webkitEnterFullscreen || el.webkitRequestFullscreen).call(el); } catch(e){} };
   $('cP').onclick = () => ctl('play'); $('cR').onclick = () => ctl('restart'); bind($('sd')); }
