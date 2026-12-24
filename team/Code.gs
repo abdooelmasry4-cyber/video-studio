@@ -75,6 +75,14 @@ function doGet(e) {
     for (let i = 1; i < rows.length; i++) if (rows[i][0] === id) { rh.getRange(i + 1, 2).setValue(p.h === '1'); return out_({ ok: true }); }
     rh.appendRow([id, p.h === '1']); return out_({ ok: true });
   }
+  // رجوع فيديو من المكتبة للمراجعة (v=1) أو رجوعه للمكتبة زي ما هو (v=0)
+  if (a === 'back') {
+    if (p.pin !== ADMIN_PIN) return out_({ ok: false, err: 'pin' });
+    const id = clean_(p.id, 150); if (!/^[A-Za-z0-9._-]+$/.test(id)) return out_({ ok: false, err: 'id' });
+    const t = p.v === '1' ? String(Date.now()) : ''; setPick_(id, 'back', t, 'عبده');
+    if (t) { const rows = rh.getDataRange().getValues(); for (let i = 1; i < rows.length; i++) if (rows[i][0] === id) rh.getRange(i + 1, 2).setValue(false); }
+    return out_({ ok: true, t: t });
+  }
   // رفع الفريق: مفتاح في لينك، بيتقفل لوحده بعد 7 أيام
   if (a === 'upcheck') return out_({ ok: upOk_(p.k) });
   if (a === 'upstate' || a === 'upopen' || a === 'upclose') {

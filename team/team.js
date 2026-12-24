@@ -35,6 +35,13 @@ const byEp = (L, f) => L.map((x, i) => [x, i]).sort((a, b) => epOf(f(a[0])) - ep
 const fmt = d => { try { return new Date(d).toLocaleDateString('ar-EG',{day:'numeric',month:'long'}) } catch(e){ return '' } };
 // ===== كفر الفيديو: أي حد يختار صورة، تتظبط 9:16، ويتحط عليها لوجو أحمد لو حب =====
 const pickOf = (S, id, k) => (((S.picks || {})[id] || {})[k]) || null;
+// فيديو رجع من المكتبة للمراجعة: تاريخه بيبقى وقت الرجوع، فبيظهر في المراجعة لحد ما يترندر أو كفره يتغير تاني
+const backAt = (S, id) => +((pickOf(S, id, 'back') || {}).v || 0);
+const isBack = (S, A, n) => { const b = backAt(S, n.replace(/\.mp4$/, '')), a = A.find(x => x.name === n); return !!(b && a && new Date(a.created_at) < b); };
+const applyBack = (R, S, A) => { R = R.filter(v => !v.lib); R.forEach(v => { v.date0 = v.date0 || v.date; const b = backAt(S, v.id); v.date = b > +new Date(v.date0) ? new Date(b).toISOString() : v.date0; });
+  Object.keys(S.picks || {}).forEach(id => { const n = id + '.mp4', x = (S.videos || {})[n] || {}; if (R.some(v => v.id === id) || !isBack(S, A, n)) return;
+    const j = A.find(a => a.name === id + '.jpg'); R.push({ id, lib: true, title: x.title || nice(n), series: x.series || 'أخرى', date: new Date(backAt(S, id)).toISOString(), cover: j ? dl(j.name) : '' }); });
+  return R.sort((x, y) => new Date(x.date) - new Date(y.date)); };
 const LOCAL = {}; // الكفر اللي لسه مرفوع بيبان على طول
 const coverOf = (S, id) => LOCAL[id] || (pickOf(S, id, 'cover') ? `https://raw.githubusercontent.com/${T.REPO}/main/covers/${encodeURIComponent(id)}.jpg?v=${pickOf(S, id, 'cover').v}` : '');
 const loadImg = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('الصورة ما اتفتحتش')); i.src = u; });
@@ -75,5 +82,5 @@ function mixer(v, cleanUrl){
     kill(){ dead = true; halt(); a.removeAttribute('src'); for (const k in H) v.removeEventListener(k, H[k]); } };
   return api_;
 }
-window.TeamLib = { pickOf, coverOf, askCover, musicList, mixer, LOCALCOVER: LOCAL, pv: () => (IDX && IDX.pv) || [], T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, epOf, byEp };
+window.TeamLib = { isBack, applyBack, pickOf, coverOf, askCover, musicList, mixer, LOCALCOVER: LOCAL, pv: () => (IDX && IDX.pv) || [], T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, epOf, byEp };
 })();

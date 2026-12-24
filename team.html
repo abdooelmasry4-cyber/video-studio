@@ -8,7 +8,7 @@
 <main id="m"><div class="empty">⏳ بيحمّل…</div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone" id="ph"></div><div class="side" id="sd"></div></div>
 <div class="toast" id="toast"></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=10"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=11"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, pickOf, coverOf, askCover, musicList, mixer } = TeamLib;
 let MUS = [], MIX = null, SEL = {}; musicList().then(l => MUS = l).catch(() => {});
@@ -22,6 +22,7 @@ async function load(){ try { STATE = Object.assign({ renders:{} }, await api({ a
   REV = REV.filter(v => !(STATE.hidden || {})[v.id]);
   ASSETS = await rel();
   RVA = await rel('review');
+  REV = TeamLib.applyBack(REV, STATE, ASSETS).filter(v => !(STATE.hidden || {})[v.id]);
   const gone = new Set(REV.filter(v => v.group && rendered(v, ASSETS) && (pickOf(STATE, v.group, 'theme') || {}).v === v.theme).map(v => v.group)); // اتثبت فاتح أو غامق واترندر: التاني كمان يختفي
   if (!OPEN) REV = REV.filter(v => !rendered(v, ASSETS) && !gone.has(v.group)); // اللي اترندر بيختفي من المراجعة ويفضل في المكتبة
   try { LOOKS = await (await fetch('team/looks.json?' + Date.now(), { cache:'no-store' })).json(); } catch(e){}
@@ -55,7 +56,7 @@ function actions(v){ const f = fbOf(v.id), L = f.filter(x => x.type==='like'), E
     <div class="row"><button class="btn b-g" data-like="${esc(v.id)}">👍 تمام</button><button class="btn b-r" data-edit="${esc(v.id)}">✏️ تعديل</button></div>
     <div class="ed" data-box="${esc(v.id)}" style="display:none"><textarea placeholder="اكتب التعديل هنا…"></textarea><button class="btn b-y" style="width:100%;margin-top:6px" data-send="${esc(v.id)}">إرسال التعديل</button></div>
     <button class="btn b-d" data-cv="${esc(v.id)}">🖼 ${cvr(v) ? 'غيّر الكفر' : 'ضيف كفر'}</button>
-    <button class="btn b-rn ${rc}" data-rn="${esc(v.id)}" ${rc==='wait' ? 'disabled' : ''}>${rt}</button>
+    ${v.lib ? '<div class="meta">الفيديو ده راجع من المكتبة. أول ما الكفر الجديد يتركب بيرجع لها لوحده.</div>' : `<button class="btn b-rn ${rc}" data-rn="${esc(v.id)}" ${rc==='wait' ? 'disabled' : ''}>${rt}</button>`}
     ${f.length ? '<div class="cms">' + f.filter(x => x.type!=='reply').reverse().map(x => cmHTML(x, f)).join('') + '</div>' : ''}`; }
 function cmHTML(x, f){ const R = f.filter(y => y.type==='reply' && +y.ref === +x.row);
   return `<div class="cm ${x.type==='like'?'like':''} ${x.status==='done'?'done':''}"><b>${esc(x.name)}</b><small>${fmt(x.time)}</small>${x.status==='done' ? '<span class="dn">✅ اتعمل</span>' : ''}<br>${x.type==='like' ? '👍 تمام، مفيش تعديل' : esc(x.text)}`
@@ -77,7 +78,7 @@ function bind(root){
   root.querySelectorAll('[data-like]').forEach(b => b.onclick = async () => { b.disabled = true; await send(b.dataset.like, 'like', ''); });
   root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const d = root.querySelector(`[data-box="${CSS.escape(b.dataset.edit)}"]`); d.style.display = d.style.display==='none' ? 'block' : 'none'; d.querySelector('textarea').focus(); });
   root.querySelectorAll('[data-send]').forEach(b => b.onclick = async () => { const t = b.previousElementSibling.value.trim(); if (!t) return; b.disabled = true; await send(b.dataset.send, 'edit', t); });
-  root.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => askCover(b.dataset.cv, 'rev', me(), async () => { toast('🖼 الكفر اتحط، وهيتركب في الفيديو وقت الرندر'); await load(); if (OPEN) refreshSide(); else draw(); }));
+  root.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => askCover(b.dataset.cv, (REV.find(x => x.id === b.dataset.cv) || {}).lib ? 'lib' : 'rev', me(), async () => { toast((REV.find(x => x.id === b.dataset.cv) || {}).lib ? '🖼 الكفر اترفع، وهيتركب على الفيديو في حوالي 5 دقايق' : '🖼 الكفر اتحط، وهيتركب في الفيديو وقت الرندر'); await load(); if (OPEN) refreshSide(); else draw(); }));
   root.querySelectorAll('[data-rn]').forEach(b => b.onclick = () => render(b.dataset.rn, b));
 }
 async function send(id, type, text){
@@ -103,10 +104,10 @@ function overlay(){ const v = REV.find(x => x.id === OPEN), ph = $('ph'); if (!v
     d.innerHTML = [{ id:'orig', ic:'🎵', name:'اللي في الفيديو' }, ...MUS, { id:'none', ic:'🔇', name:'من غير موسيقى' }].map(m => `<button data-mu="${m.id}" aria-label="${esc(m.name)}" class="${MIX.cur === m.id ? 'on' : ''} ${pk === m.id ? 'fx' : ''}">${m.ic}<i>${esc(m.name)}</i></button>`).join(''); ph.appendChild(d);
     d.querySelectorAll('button').forEach(b => b.onclick = () => { MIX.set(b.dataset.mu); const vv = ph.querySelector('video'); if (vv && vv.paused) vv.play().catch(() => {}); overlay(); refreshSide(); }); } }
 function openRev(id, web, at, mu){
-  killMix(); const v = REV.find(x => x.id === id); OPEN = id; const pv = web ? null : pvOf(v);
+  killMix(); const v = REV.find(x => x.id === id); OPEN = id; const pv = v.lib ? v.id + '.mp4' : web ? null : pvOf(v);
   if (pv) { $('ph').innerHTML = `<video ${cvr(v) ? `poster="${esc(cvr(v))}"` : ''} controls autoplay playsinline preload="auto"></video>`; const el = $('ph').querySelector('video');
-    const cl = pv.replace(/\.pv\.mp4$/, '.clean.m4a'); if (TeamLib.pv().includes(cl)) { MIX = mixer(el, 'pv/' + encodeURIComponent(cl)); const p0 = mu || (pickOf(STATE, id, 'music') || {}).v; if (p0) MIX.set(p0); }
-    mount(el, pv, () => { if (OPEN === id) openRev(id, true); }); if (at) el.addEventListener('loadedmetadata', () => { el.currentTime = at; }, { once: true }); overlay(); refreshSide(); $('mod').classList.add('on'); return; }
+    const cl = pv.replace(/\.pv\.mp4$/, '.clean.m4a'); if (!v.lib && TeamLib.pv().includes(cl)) { MIX = mixer(el, 'pv/' + encodeURIComponent(cl)); const p0 = mu || (pickOf(STATE, id, 'music') || {}).v; if (p0) MIX.set(p0); }
+    mount(el, pv, () => { if (OPEN !== id) return; v.lib ? toast('الفيديو ما اشتغلش هنا، جرّب تاني') : openRev(id, true); }); if (at) el.addEventListener('loadedmetadata', () => { el.currentTime = at; }, { once: true }); overlay(); refreshSide(); $('mod').classList.add('on'); return; }
   $('ph').innerHTML = `<iframe src="${esc(v.file)}" allow="autoplay; fullscreen" title="${esc(v.title)}"></iframe>`;
   const fr = $('ph').querySelector('iframe');
   fr.onload = () => { try { const d = fr.contentDocument, s = d.createElement('style');
@@ -122,7 +123,7 @@ function refreshSide(){
   const v = REV.find(x => x.id === OPEN); if (!v) return;
   $('sd').innerHTML = `<span class="chip">${esc(v.series)}</span><h2>${esc(v.title)}</h2>
     <div class="row"><button class="btn b-y" id="cP">⏯ تشغيل / إيقاف</button><button class="btn b-d" id="cR">↺ من الأول</button><button class="btn b-d" id="cF">⛶ ملء الشاشة</button></div>
-    ${pvOf(v) ? '' : '<div class="note" style="margin:0">⏳ النسخة السريعة من الفيديو بتتجهز (دقايق)، ودي النسخة التفاعلية لحد ما تخلص.</div>'}${pinBox(v)}${actions(v)}`;
+    ${v.lib || pvOf(v) ? '' : '<div class="note" style="margin:0">⏳ النسخة السريعة من الفيديو بتتجهز (دقايق)، ودي النسخة التفاعلية لحد ما تخلص.</div>'}${pinBox(v)}${actions(v)}`;
   const pm = $('pinM'), pt = $('pinT');
   if (pm) pm.onclick = () => { const c = MIX.cur; STATE.picks = STATE.picks || {}; for (const x of sib(v)) if (x !== v) api({ a:'pick', id: x.id, k:'music', v: c === 'orig' ? '' : c, name: me() }).then(r => { if (r.ok) ((STATE.picks[x.id] = STATE.picks[x.id] || {}).music = c === 'orig' ? null : { v: c, by: me() }); }).catch(() => {});
     pin(v.id, 'music', c === 'orig' ? '' : c, '📌 الموسيقى اتثبتت، وهتطلع كده في الرندر', pm); };
@@ -137,7 +138,7 @@ function openVid(n, title){ killMix();
   $('mod').classList.add('on'); }
 function closeM(){ killMix(); $('mod').classList.remove('on'); $('ph').innerHTML = ''; OPEN = null; REV = REV.filter(v => !rendered(v, ASSETS)); draw(); }
 $('modX').onclick = closeM;
-function shown(){ const V = STATE.videos || {}; return ASSETS.filter(a => a.name.endsWith('.mp4') && !a.name.endsWith('.preview.mp4') && V[a.name] && V[a.name].shown)
+function shown(){ const V = STATE.videos || {}; return ASSETS.filter(a => a.name.endsWith('.mp4') && !a.name.endsWith('.preview.mp4') && V[a.name] && V[a.name].shown && !TeamLib.isBack(STATE, ASSETS, a.name))
   .map(a => ({ a, s: V[a.name].series || 'أخرى', t: V[a.name].title || nice(a.name) })).sort((x,y) => new Date(y.a.created_at) - new Date(x.a.created_at)); }
 const jpg = n => { const lc = TeamLib.LOCALCOVER[n.slice(0,-4)]; if (lc) return lc; const j = asset(n.slice(0,-4) + '.jpg'); return j ? dl(j.name) : ''; };
 function drawL(){
