@@ -205,12 +205,14 @@
  },
  {
   "id": "Exness_Execution_Dark_12232315",
-  "sha": "906c446a",
+  "sha": "edeac1ce",
   "title": "سعر التنفيذ وقت الأخبار — الغامق",
   "series": "شرح المنصات",
   "file": "review/Exness_Execution_Dark_12232315.html",
   "cover": "review/Exness_Execution_Dark_12232315.jpg",
-  "date": "2026-12-23T23:15+02:00"
+  "date": "2026-12-24T14:20+02:00",
+  "group": "ExnessExecution",
+  "theme": "dark"
  },
  {
   "id": "Exness_Execution_Light_12232315",
