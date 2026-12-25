@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مساحة فريق أحمد بن علي</title><meta name="robots" content="noindex"><link rel="manifest" href="team.webmanifest"><meta name="theme-color" content="#06070a"><link rel="apple-touch-icon" href="team/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="فريق أحمد">
-<link rel="stylesheet" href="team/team.css?v=8"></head><body>
+<link rel="stylesheet" href="team/team.css?v=9"></head><body>
 <div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
 <header><img src="team/logo.png" alt="أحمد بن علي"><h1>مساحة الفريق<small id="who"></small></h1>
 <div class="tabs"><button class="tab on" id="tR">🎬 للمراجعة</button><button class="tab" id="tL">📚 المكتبة</button><button class="tab" id="tP">📸 صور أحمد</button></div></header>
@@ -124,13 +124,30 @@ function refreshSide(){
   const v = REV.find(x => x.id === OPEN); if (!v) return;
   $('sd').innerHTML = `<span class="chip">${esc(v.series)}</span><h2>${esc(v.title)}</h2>
     <div class="row"><button class="btn b-y" id="cP">⏯ تشغيل / إيقاف</button><button class="btn b-d" id="cR">↺ من الأول</button><button class="btn b-d" id="cF">⛶ ملء الشاشة</button></div>
+    <div class="tl" id="tl"><input type="range" id="tS" min="0" max="1000" value="0" step="1" aria-label="شريط الفيديو"><div class="row"><span class="tt" id="tT">0:00 / 0:00</span><button class="btn b-d" data-j="-5">⏪ 5 ث</button><button class="btn b-d" data-j="5">5 ث ⏩</button><button class="btn b-d" id="tV">السرعة 1×</button></div></div>
     ${v.lib || pvOf(v) ? '' : '<div class="note" style="margin:0">⏳ النسخة السريعة من الفيديو بتتجهز (دقايق)، ودي النسخة التفاعلية لحد ما تخلص.</div>'}${pinBox(v)}${actions(v)}`;
   const pm = $('pinM'), pt = $('pinT');
   if (pm) pm.onclick = () => { const c = MIX.cur; STATE.picks = STATE.picks || {}; for (const x of sib(v)) if (x !== v) api({ a:'pick', id: x.id, k:'music', v: c === 'orig' ? '' : c, name: me() }).then(r => { if (r.ok) ((STATE.picks[x.id] = STATE.picks[x.id] || {}).music = c === 'orig' ? null : { v: c, by: me() }); }).catch(() => {});
     pin(v.id, 'music', c === 'orig' ? '' : c, '📌 الموسيقى اتثبتت، وهتطلع كده في الرندر', pm); };
   if (pt) pt.onclick = () => pin(v.group, 'theme', v.theme, '📌 اتثبت: ' + TH[v.theme], pt);
   $('cF').onclick = () => { const el = $('ph').querySelector('video') || $('ph').querySelector('iframe'); try { (el.requestFullscreen || el.webkitEnterFullscreen || el.webkitRequestFullscreen).call(el); } catch(e){} };
-  $('cP').onclick = () => ctl('play'); $('cR').onclick = () => ctl('restart'); bind($('sd')); }
+  $('cP').onclick = () => ctl('play'); $('cR').onclick = () => ctl('restart'); tlBind(); bind($('sd')); }
+/* timeline: scrub, jump and speed for both the MP4 preview and the interactive page */
+let TLD = false, TLV = 1;
+function media(){ const vv = $('ph').querySelector('video'); if (vv) return { el: vv, dur: vv.duration || 0, kick(){} };
+  try { const fr = $('ph').querySelector('iframe'), d = fr.contentDocument, w = fr.contentWindow, vo = d.getElementById('vo'); if (!vo) return null;
+    let dur = 0; try { dur = JSON.parse(d.getElementById('edit-data').textContent).dur; } catch(e){} dur = dur || vo.duration || 0;
+    return { el: vo, dur, kick(){ try { w.render(vo.currentTime); } catch(e){} } }; } catch(e){ return null; } }
+const mmss = t => { t = Math.max(0, t || 0); return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); };
+function tlBind(){ const s = $('tS'); if (!s) return;
+  const go = () => { const m = media(); if (!m || !m.dur) return; m.el.currentTime = s.value / 1000 * m.dur; m.kick(); $('tT').textContent = mmss(m.el.currentTime) + ' / ' + mmss(m.dur); };
+  s.oninput = () => { TLD = true; go(); }; s.onchange = () => { go(); TLD = false; };
+  $('tl').querySelectorAll('[data-j]').forEach(b => b.onclick = () => { const m = media(); if (!m || !m.dur) return; m.el.currentTime = Math.min(m.dur - .05, Math.max(0, m.el.currentTime + (+b.dataset.j))); m.kick(); });
+  $('tV').textContent = 'السرعة ' + TLV + '×';
+  $('tV').onclick = () => { const L = [1, 1.5, 2, .5]; TLV = L[(L.indexOf(TLV) + 1) % L.length]; const m = media(); if (m) m.el.playbackRate = TLV; $('tV').textContent = 'السرعة ' + TLV + '×'; }; }
+setInterval(() => { const s = $('tS'); if (!s || !$('mod').classList.contains('on')) return; const m = media(); if (!m || !m.dur) return;
+  if (m.el.playbackRate !== TLV) m.el.playbackRate = TLV;
+  if (!TLD) { s.value = Math.round(m.el.currentTime / m.dur * 1000); $('tT').textContent = mmss(m.el.currentTime) + ' / ' + mmss(m.dur); } }, 200);
 function openVid(n, title){ killMix();
   OPEN = 'vid'; $('ph').innerHTML = `<video controls autoplay playsinline ${asset(n.slice(0,-4) + '.jpg') ? `poster="${dl(n.slice(0,-4) + '.jpg')}"` : ''}></video>`;
   mount($('ph').querySelector('video'), n, () => toast('الفيديو ما اشتغلش هنا، دوس تحميل الفيديو'));
