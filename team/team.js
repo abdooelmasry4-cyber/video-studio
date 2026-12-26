@@ -65,7 +65,7 @@ function askCover(id, kind, name, done){
 }
 // ===== الموسيقى أثناء المراجعة: الفيديو بيتكتم، والصوت الصافي + الموسيقى المختارة بيشتغلوا مكانه بالتزامن =====
 let MUSIC = null, AC = null; const BUF = {};
-const musicList = async () => MUSIC || (MUSIC = await (await fetch('team/music.json?1')).json());
+const musicList = async () => MUSIC || (MUSIC = await (await fetch('team/music.json?2')).json());
 // cleanUrl = null: الفيديو نفسه من غير موسيقى، فصوته بيفضل شغال والموسيقى بتتحط فوقه
 function mixer(v, cleanUrl){
   let cur = 'orig', src = null, gen = 0, dead = false; const own = !cleanUrl, a = own ? null : new Audio(); if (a) { a.preload = 'auto'; a.src = cleanUrl; }
