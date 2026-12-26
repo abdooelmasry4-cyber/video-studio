@@ -8,7 +8,7 @@
 <main id="m"><div class="empty">⏳ بيحمّل…</div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone" id="ph"></div><div class="side" id="sd"></div></div>
 <div class="toast" id="toast"></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=14"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=15"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, pickOf, coverOf, askCover, musicList, mixer } = TeamLib;
 let MUS = [], MIX = null, SEL = {}; musicList().then(l => MUS = l).catch(() => {});
@@ -19,10 +19,10 @@ function me(){ let n = st.get('team_name'); while (!n) { n = (prompt('اكتب �
 function showWho(){ $('who').innerHTML = `أهلاً <b id="chg">${esc(st.get('team_name') || '')}</b> 👋`; $('chg').onclick = () => { st.set('team_name',''); me(); showWho(); }; }
 async function load(){ try { STATE = Object.assign({ renders:{} }, await api({ a:'state' })); } catch(e){}
   try { REV = await (await fetch('team/review.json?' + Date.now(), { cache:'no-store' })).json(); } catch(e){ REV = []; }
-  REV = REV.filter(v => !(STATE.hidden || {})[v.id]);
+  REV = REV.filter(v => !(STATE.hidden || {})[v.id] && !TeamLib.isDraft(STATE, v));
   ASSETS = await rel();
   RVA = await rel('review');
-  REV = TeamLib.applyBack(REV, STATE, ASSETS).filter(v => !(STATE.hidden || {})[v.id]);
+  REV = TeamLib.applyBack(REV, STATE, ASSETS).filter(v => !(STATE.hidden || {})[v.id] && !TeamLib.isDraft(STATE, v));
   const gone = new Set(REV.filter(v => v.group && rendered(v, ASSETS) && (pickOf(STATE, v.group, 'theme') || {}).v === v.theme).map(v => v.group)); // اتثبت فاتح أو غامق واترندر: التاني كمان يختفي
   if (!OPEN) REV = REV.filter(v => !rendered(v, ASSETS) && !gone.has(v.group)); // اللي اترندر بيختفي من المراجعة ويفضل في المكتبة
   try { LOOKS = await (await fetch('team/looks.json?' + Date.now(), { cache:'no-store' })).json(); } catch(e){}

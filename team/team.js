@@ -35,6 +35,8 @@ const byEp = (L, f) => L.map((x, i) => [x, i]).sort((a, b) => epOf(f(a[0])) - ep
 const fmt = d => { try { return new Date(d).toLocaleDateString('ar-EG',{day:'numeric',month:'long'}) } catch(e){ return '' } };
 // ===== كفر الفيديو: أي حد يختار صورة، تتظبط 9:16، ويتحط عليها لوجو أحمد لو حب =====
 const pickOf = (S, id, k) => (((S.picks || {})[id] || {})[k]) || null;
+// فيديو جديد لسه عبده ما راجعوش: بيفضل مخفي عن الفريق لحد ما يضغط «اظهره للفريق» في صفحة الإعدادات
+const isDraft = (S, v) => !!v.draft && (pickOf(S, v.id + '.pub', 'theme') || {}).v !== 'shown';
 // فيديو رجع من المكتبة للمراجعة: تاريخه بيبقى وقت الرجوع، فبيظهر في المراجعة لحد ما يترندر أو كفره يتغير تاني
 const backAt = (S, id) => +((pickOf(S, id, 'back') || {}).v || 0);
 const isBack = (S, A, n) => { const b = backAt(S, n.replace(/\.mp4$/, '')), a = A.find(x => x.name === n); return !!(b && a && new Date(a.created_at) < b); };
@@ -83,5 +85,5 @@ function mixer(v, cleanUrl){
     kill(){ dead = true; halt(); if (a) a.removeAttribute('src'); for (const k in H) v.removeEventListener(k, H[k]); } };
   return api_;
 }
-window.TeamLib = { isBack, applyBack, pickOf, coverOf, askCover, musicList, mixer, LOCALCOVER: LOCAL, pv: () => (IDX && IDX.pv) || [], T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, epOf, byEp };
+window.TeamLib = { isDraft, isBack, applyBack, pickOf, coverOf, askCover, musicList, mixer, LOCALCOVER: LOCAL, pv: () => (IDX && IDX.pv) || [], T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, epOf, byEp };
 })();
