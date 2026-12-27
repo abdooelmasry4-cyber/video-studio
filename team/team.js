@@ -85,5 +85,32 @@ function mixer(v, cleanUrl){
     kill(){ dead = true; halt(); if (a) a.removeAttribute('src'); for (const k in H) v.removeEventListener(k, H[k]); } };
   return api_;
 }
-window.TeamLib = { isDraft, isBack, applyBack, pickOf, coverOf, askCover, musicList, mixer, LOCALCOVER: LOCAL, pv: () => (IDX && IDX.pv) || [], T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, epOf, byEp };
+// ===== إشعارات الموبايل: زرار 🔔 في صفحة الفريق =====
+const pushUI = async (box, name, toast) => {
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const show = (t, f) => { box.innerHTML = ''; if (!t) return; const b = document.createElement('button'); b.className = 'btn b-y'; b.textContent = t; b.onclick = () => f(b); box.appendChild(b); };
+  const help = h => { const w = document.createElement('div'); w.className = 'cvbox'; w.innerHTML = `<div class="cvin"><h2>🔔 تفعيل الإشعارات</h2><div style="line-height:2;text-align:right">${h}</div><button class="btn b-y">تمام</button></div>`; w.querySelector('button').onclick = () => w.remove(); document.body.appendChild(w); };
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    if (ios && !app) show('🔔 فعّل الإشعارات', () => help('على الآيفون لازم الصفحة تبقى على الشاشة الرئيسية الأول:<br>1. افتح الصفحة دي في Safari.<br>2. دوس زرار المشاركة (المربع اللي طالع منه سهم).<br>3. اختار «إضافة إلى الشاشة الرئيسية».<br>4. افتح الصفحة من الأيقونة الجديدة، ودوس «فعّل الإشعارات».'));
+    else if (ios) show('🔔 فعّل الإشعارات', () => help('الآيفون محتاج تحديث: الإشعارات بتشتغل من iOS 16.4 وطالع.'));
+    return; }
+  const reg = await navigator.serviceWorker.ready, save = async s => { const r = await api({ a:'psub', ep: s.endpoint, name: name() }); if (!r.ok) throw new Error(r.err || 'x'); st.set('push_ep', s.endpoint); st.set('push_t', Date.now()); };
+  let key = ''; const getKey = async () => key = key || (await api({ a:'pkey' })).key || '';
+  const off = async b => { if (!confirm('تقفل إشعارات الفيديوهات الجديدة على الجهاز ده؟')) return; b.disabled = true;
+    try { const s = await reg.pushManager.getSubscription(); if (s) { await api({ a:'punsub', ep: s.endpoint }).catch(() => {}); await s.unsubscribe(); } st.set('push_ep', ''); toast('🔕 الإشعارات اتقفلت'); on(); } catch(e){ b.disabled = false; toast('حصلت مشكلة، جرّب تاني'); } };
+  const done = () => { show('🔔 الإشعارات شغالة', off); box.firstChild.className = 'btn b-d'; };
+  const on = () => show('🔔 فعّل الإشعارات', async b => {
+    if (Notification.permission === 'denied') return help('الإشعارات مقفولة للصفحة دي من إعدادات الجهاز. افتح إعدادات الموقع (أو إعدادات التطبيق على الآيفون)، واسمح بالإشعارات، وبعدين ارجع هنا.');
+    b.disabled = true; b.textContent = '⏳ لحظة…';
+    try { if (await Notification.requestPermission() !== 'granted') { on(); return; }
+      if (!await getKey()) throw new Error('key');
+      const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      const s = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+      await save(s); done(); toast('🔔 تمام، أي فيديو جديد هيوصلك إشعار بيه'); }
+    catch(e){ on(); toast('الإشعارات ما اتفعلتش، جرّب تاني'); } });
+  const s = await reg.pushManager.getSubscription();
+  if (s && Notification.permission === 'granted') { done(); if (st.get('push_ep') !== s.endpoint || Date.now() - (+st.get('push_t') || 0) > 3 * 864e5) save(s).catch(() => {}); }
+  else { on(); getKey().catch(() => {}); }
+};
+window.TeamLib = { pushUI, isDraft, isBack, applyBack, pickOf, coverOf, askCover, musicList, mixer, LOCALCOVER: LOCAL, pv: () => (IDX && IDX.pv) || [], T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, epOf, byEp };
 })();

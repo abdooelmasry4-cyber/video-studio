@@ -38,6 +38,14 @@ function doGet(e) {
     rq.appendRow([new Date(), clean_(p.name, 40), clean_(p.look, 80), clean_(p.series, 60), clean_(p.note, 1000)]);
     return out_({ ok: true });
   }
+  // إشعارات الموبايل: المفتاح العام، الاشتراك، الإلغاء، وآخر إشعار
+  if (a === 'pkey') return out_({ ok: true, key: vapid_().pub });
+  if (a === 'plast') return out_(Object.assign({ ok: true }, JSON.parse(PropertiesService.getScriptProperties().getProperty('PUSH_LAST') || '{}')));
+  if (a === 'psub' || a === 'punsub') return psub_(p);
+  if (a === 'notify') {
+    if (p.pin !== ADMIN_PIN) return out_({ ok: false, err: 'pin' });
+    return out_(notify_(clean_(p.id, 150), clean_(p.title, 120), clean_(p.g, 150), p.force === '1'));
+  }
   // اختيارات الفريق: الموسيقى المثبتة، والفاتح/الغامق
   if (a === 'pick') {
     const id = clean_(p.id, 120), k = p.k === 'theme' ? 'theme' : 'music', val = String(p.v || '');
@@ -176,7 +184,7 @@ function doPost(e) {
   for (let k = 0; k < 3; k++) {
     const rj = gh_('team/review.json'); if (rj.code !== 200) return out_({ ok: false, err: 'rj ' + rj.code });
     const L = JSON.parse(Utilities.newBlob(Utilities.base64Decode(rj.j.content.replace(/\n/g, ''))).getDataAsString('UTF-8')).filter(v => v.id !== id);
-    L.push({ id: id, sha: String(p.sha || ''), title: clean_(p.title, 120), series: clean_(p.series, 60), file: 'review/' + id + '.html', cover: cover,
+    L.push({ id: id, sha: String(p.sha || ''), title: clean_(p.title, 120), series: clean_(p.series, 60), file: 'review/' + id + '.html', cover: cover, draft: true,
       date: Utilities.formatDate(new Date(), 'Africa/Cairo', "yyyy-MM-dd'T'HH:mm") + '+02:00' });
     const b64 = Utilities.base64Encode(Utilities.newBlob(JSON.stringify(L, null, 1), 'application/json').getBytes());
     const r = gh_('team/review.json', 'put', { message: 'review add: ' + id, content: b64, sha: rj.j.sha, branch: 'main' });
@@ -249,5 +257,64 @@ function upload_(p) {
   upsert_(sh_('videos', ['name', 'series', 'shown', 'title']), id + '.mp4', series, true, clean_(p.title, 120));
   sh_('uploads', ['time', 'id', 'by', 'series', 'title']).appendRow([new Date(), id, clean_(p.name, 40), series, clean_(p.title, 120)]);
   return out_({ ok: true });
+}
+// ===== إشعارات الموبايل (Web Push): المفتاح السري بيتعمل هنا مرة واحدة ويفضل في Script Properties =====
+const EC_ = { p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'), n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  x: BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), y: BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5') };
+function mod_(a, m) { const r = a % m; return r < BigInt(0) ? r + m : r; }
+function inv_(a, m) { let r0 = m, r1 = mod_(a, m), t0 = BigInt(0), t1 = BigInt(1); while (r1 > BigInt(0)) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [t0, t1] = [t1, t0 - q * t1]; } return mod_(t0, m); }
+function ecMul_(k) { // k × G
+  const P = EC_.p, B = x => BigInt(x), O = B(0);
+  const dbl = ([X, Y, Z]) => { if (Z === O) return [X, Y, Z]; const d = mod_(Z * Z, P), g = mod_(Y * Y, P), b = mod_(X * g, P), a = mod_(B(3) * (X - d) * (X + d), P), x = mod_(a * a - B(8) * b, P);
+    return [x, mod_(a * (B(4) * b - x) - B(8) * g * g, P), mod_((Y + Z) * (Y + Z) - g - d, P)]; };
+  const addG = ([X, Y, Z]) => { if (Z === O) return [EC_.x, EC_.y, B(1)]; const zz = mod_(Z * Z, P), h = mod_(EC_.x * zz - X, P), r = mod_(EC_.y * zz * Z - Y, P);
+    if (h === O) return r === O ? dbl([X, Y, Z]) : [B(1), B(1), O];
+    const hh = mod_(h * h, P), hc = mod_(hh * h, P), v = mod_(X * hh, P), x = mod_(r * r - hc - B(2) * v, P); return [x, mod_(r * (v - x) - Y * hc, P), mod_(Z * h, P)]; };
+  let R = [B(1), B(1), O]; for (const c of k.toString(2)) { R = dbl(R); if (c === '1') R = addG(R); }
+  const i = inv_(R[2], P), ii = mod_(i * i, P); return [mod_(R[0] * ii, P), mod_(R[1] * ii * i, P)];
+}
+function hex_(v) { return ('0'.repeat(64) + v.toString(16)).slice(-64); }
+function b64u_(hex) { const b = []; for (let i = 0; i < hex.length; i += 2) { const x = parseInt(hex.substr(i, 2), 16); b.push(x > 127 ? x - 256 : x); } return Utilities.base64EncodeWebSafe(b).replace(/=+$/, ''); }
+function sha_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).map(x => ('0' + (x & 255).toString(16)).slice(-2)).join(''); }
+function rnd_(extra) { return mod_(BigInt('0x' + sha_([1, 2, 3, 4].map(() => Utilities.getUuid()).join('') + (extra || ''))), EC_.n - BigInt(1)) + BigInt(1); }
+function vapid_() {
+  const P = PropertiesService.getScriptProperties(); let d = P.getProperty('VAPID_D'), pub = P.getProperty('VAPID_PUB');
+  if (!d || !pub) { const L = LockService.getScriptLock(); L.waitLock(15000);
+    try { d = P.getProperty('VAPID_D'); pub = P.getProperty('VAPID_PUB');
+      if (!d || !pub) { const k = rnd_(), q = ecMul_(k); d = hex_(k); pub = b64u_('04' + hex_(q[0]) + hex_(q[1])); P.setProperties({ VAPID_D: d, VAPID_PUB: pub }); }
+    } finally { L.releaseLock(); } }
+  return { d: d, pub: pub };
+}
+function jwt_(aud, V) {
+  const e = o => Utilities.base64EncodeWebSafe(JSON.stringify(o)).replace(/=+$/, '');
+  const m = e({ typ: 'JWT', alg: 'ES256' }) + '.' + e({ aud: aud, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://abdooelmasry4-cyber.github.io/video-studio/' });
+  const d = BigInt('0x' + V.d), h = BigInt('0x' + sha_(m)), k = rnd_(V.d + m), r = mod_(ecMul_(k)[0], EC_.n), s = mod_(inv_(k, EC_.n) * (h + r * d), EC_.n);
+  return m + '.' + b64u_(hex_(r) + hex_(s));
+}
+function pushSheet_() { return sh_('push', ['endpoint', 'name', 'time']); }
+function psub_(p) {
+  const u = String(p.ep || ''); // خدمات الإشعارات المعروفة بس (أندرويد/كروم، آيفون، فايرفوكس، إيدج)
+  if (u.length > 1000 || !/^https:\/\/(fcm\.googleapis\.com|[a-z0-9.-]+\.push\.apple\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)\/[^\s"'<>]+$/.test(u)) return out_({ ok: false, err: 'ep' });
+  const L = LockService.getScriptLock(); L.waitLock(15000);
+  try { const s = pushSheet_(), rows = s.getDataRange().getValues();
+    for (let i = rows.length - 1; i >= 1; i--) if (rows[i][0] === u) { if (p.a === 'punsub') s.deleteRow(i + 1); else s.getRange(i + 1, 2, 1, 2).setValues([[clean_(p.name, 40), new Date()]]); return out_({ ok: true }); }
+    if (p.a === 'psub') { if (rows.length > 100) return out_({ ok: false, err: 'full' }); s.appendRow([u, clean_(p.name, 40), new Date()]); }
+    return out_({ ok: true });
+  } finally { L.releaseLock(); }
+}
+// g = مجموعة الفاتح والغامق: الشكلين بيطلع لهم إشعار واحد بس
+function notify_(id, title, g, force) {
+  const P = PropertiesService.getScriptProperties(), last = JSON.parse(P.getProperty('PUSH_LAST') || '{}'), key = g || id;
+  if (!id) return { ok: false, err: 'id' };
+  if (!force && last.key === key && Date.now() - last.t < 1800000) return { ok: true, skipped: true, sent: 0 };
+  P.setProperty('PUSH_LAST', JSON.stringify({ id: id, key: key, title: title, t: Date.now() }));
+  const s = pushSheet_(), subs = s.getDataRange().getValues().slice(1).map(r => String(r[0])).filter(Boolean); if (!subs.length) return { ok: true, sent: 0, total: 0 };
+  const V = vapid_(), J = {};
+  const res = UrlFetchApp.fetchAll(subs.map(u => { const aud = u.match(/^https:\/\/[^\/]+/)[0]; J[aud] = J[aud] || jwt_(aud, V);
+    return { url: u, method: 'post', muteHttpExceptions: true, headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + J[aud] + ', k=' + V.pub } }; }));
+  const codes = res.map(r => r.getResponseCode()), dead = subs.filter((u, i) => codes[i] === 404 || codes[i] === 410);
+  if (dead.length) { const L = LockService.getScriptLock(); L.waitLock(15000);
+    try { const rows = s.getDataRange().getValues(); for (let i = rows.length - 1; i >= 1; i--) if (dead.includes(rows[i][0])) s.deleteRow(i + 1); } finally { L.releaseLock(); } }
+  return { ok: true, sent: codes.filter(c => c >= 200 && c < 300).length, total: subs.length - dead.length, codes: codes };
 }
 function authorizeGithub() { UrlFetchApp.fetch('https://api.github.com'); }

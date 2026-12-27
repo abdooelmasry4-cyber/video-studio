@@ -3,12 +3,12 @@
 <title>مساحة فريق أحمد بن علي</title><meta name="robots" content="noindex"><link rel="manifest" href="team.webmanifest"><meta name="theme-color" content="#06070a"><link rel="apple-touch-icon" href="team/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="فريق أحمد">
 <link rel="stylesheet" href="team/team.css?v=10"></head><body>
 <div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
-<header><img src="team/logo.png" alt="أحمد بن علي"><h1>مساحة الفريق<small id="who"></small></h1>
+<header><img src="team/logo.png" alt="أحمد بن علي"><h1>مساحة الفريق<small id="who"></small></h1><span id="bell"></span>
 <div class="tabs"><button class="tab on" id="tR">🎬 للمراجعة</button><button class="tab" id="tL">📚 المكتبة</button><button class="tab" id="tP">📸 صور أحمد</button></div></header>
 <main id="m"><div class="empty">⏳ بيحمّل…</div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone" id="ph"></div><div class="side" id="sd"></div></div>
 <div class="toast" id="toast"></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=16"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=17"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, pickOf, coverOf, askCover, musicList, mixer } = TeamLib;
 let MUS = [], MIX = null, SEL = {}; musicList().then(l => MUS = l).catch(() => {});
@@ -193,6 +193,8 @@ function openLook(id){
     if (r.ok) { toast('📩 الطلب وصل لعبده'); closeM(); } else { toast('ما اتبعتش، جرّب تاني'); b.disabled = false; b.textContent = '📩 ابعت الطلب'; } };
   $('mod').classList.add('on'); }
 $('tR').onclick = () => { TAB='R'; draw(); }; $('tL').onclick = () => { TAB='L'; FOLDER=null; draw(); };
-me(); showWho(); load();
+me(); showWho();
+const goto = id => { const v = REV.find(x => x.id === id); if (v) { TAB = 'R'; draw(); openRev(id); } else toast('الفيديو ده مش في المراجعة دلوقتي، دوّر عليه في المكتبة'); };
+load().then(() => { const id = new URLSearchParams(location.search).get('v'); if (id) { history.replaceState(null, '', 'team.html'); goto(id); } });
 setInterval(() => { if (!OPEN && !document.querySelector('textarea:focus')) load(); }, 60000);
-</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',async e=>{const id=e.data&&e.data.open;if(!id)return;if(OPEN)closeM();await load();goto(id)})}TeamLib.pushUI(document.getElementById('bell'),()=>TeamLib.st.get('team_name')||'',toast).catch(()=>{});</script></body></html>
