@@ -5,8 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# كل رفعة بتجهّز معاينتها لوحدها (من غير طابور): الرفعة بترندر الملفات اللي اتغيرت فيها بس
 concurrency:
-  group: review-preview
+  group: review-preview-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   plan:
@@ -15,14 +16,17 @@ jobs:
       files: ${{ steps.ls.outputs.files }}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: main}
+        with: {ref: main, fetch-depth: 30}
       - id: ls
-        env: {GH_TOKEN: '${{ github.token }}'}
+        env: {GH_TOKEN: '${{ github.token }}', EV: '${{ github.event_name }}', BEFORE: '${{ github.event.before }}', AFTER: '${{ github.sha }}'}
         run: |
+          ONLY=""
+          if [ "$EV" = push ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null && git cat-file -e "$AFTER^{commit}" 2>/dev/null; then ONLY=$(git diff --name-only "$BEFORE" "$AFTER" -- review/ | grep '\.html$' || true); echo "changed: $ONLY"; fi
           gh release view review >/dev/null 2>&1 || gh release create review --title "Review previews" --notes "Smooth MP4 previews of the team review pages"
           gh release view review --json assets -q '.assets[].name' > have.txt || true
           L=""
           for f in review/*.html; do b=$(basename "$f" .html); s=$(sha256sum "$f" | cut -c1-8)
+            if [ -n "$ONLY" ] && ! echo "$ONLY" | grep -qx "$f"; then continue; fi
             grep -qx "${b}__${s}.pv.mp4" have.txt || L="$L ${b}__${s}"; done
           echo "files=$(echo $L | tr ' ' '\n' | grep . | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
   render:
