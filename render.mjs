@@ -50,6 +50,7 @@ const CLOCK = `(() => {
 
 async function openPage(browser, file, W, H, ours) {
   const page = await browser.newPage({viewport: {width: W, height: H}, deviceScaleFactor: 1});
+  page.setDefaultTimeout(300000); // heavy 3D pages load and draw slowly on the server
   page.on('pageerror', (e) => console.log('page error:', e.message));
   await page.addInitScript(CLOCK);
   await page.goto('file://' + path.resolve(file), {waitUntil: 'load'});
