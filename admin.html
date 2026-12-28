@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="team/team.css?v=9"></head><body>
 <div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
 <header><img src="team/logo.png" alt=""><h1>لوحة التحكم (عبده بس)</h1>
-<div class="tabs" id="tabs" style="display:none"><button class="tab on" id="tR">🎬 المراجعة <b id="rn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button><button class="tab" id="tA">كل الفيديوهات</button><button class="tab" id="tL">المكتبة</button><button class="tab" id="tP">📸 صور أحمد</button><button class="tab" id="tQ">📩 طلبات أحمد <b id="qn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button></div>
+<div class="tabs" id="tabs" style="display:none"><button class="tab on" id="tR">🎬 المراجعة <b id="rn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button><button class="tab" id="tM">🔒 فيديوهاتي</button><button class="tab" id="tA">كل الفيديوهات</button><button class="tab" id="tL">المكتبة</button><button class="tab" id="tP">📸 صور أحمد</button><button class="tab" id="tQ">📩 طلبات أحمد <b id="qn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button></div>
 <a class="btn b-d" href="team.html" target="_blank">👀 صفحة الفريق</a></header>
 <main id="m"><div class="card"><div class="bd"><h3>اكتب الرقم السري</h3><input type="password" id="pin" inputmode="numeric"><button class="btn b-y" id="go">دخول</button><div class="meta" id="msg"></div></div></div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone"><video id="modV" controls playsinline></video></div><div class="side"><h2 id="modT"></h2></div></div>
@@ -31,11 +31,20 @@ const titleOf = n => V()[n]?.title || nice(n);
 function play(n){ $('modT').textContent = titleOf(n); $('mod').classList.add('on'); TeamLib.mount($('modV'), n); }
 $('modX').onclick = () => { $('modV').pause(); $('modV').removeAttribute('src'); $('modV').load(); $('mod').classList.remove('on'); };
 $('pickX').onclick = () => $('pick').classList.remove('on');
-function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tA').classList.toggle('on', TAB==='A'); $('tL').classList.toggle('on', TAB==='L'); $('tQ').classList.toggle('on', TAB==='Q'); $('tP').classList.toggle('on', TAB==='P'); badge(); TAB==='R' ? drawR() : TAB==='P' ? drawP() : TAB==='A' ? drawA() : TAB==='L' ? drawL() : drawQ(); }
+function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tM').classList.toggle('on', TAB==='M'); $('tA').classList.toggle('on', TAB==='A'); $('tL').classList.toggle('on', TAB==='L'); $('tQ').classList.toggle('on', TAB==='Q'); $('tP').classList.toggle('on', TAB==='P'); badge(); TAB==='R' ? drawR() : TAB==='M' ? drawM() : TAB==='P' ? drawP() : TAB==='A' ? drawA() : TAB==='L' ? drawL() : drawQ(); }
 let LOOKS = []; fetch('team/looks.json?' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(j => { LOOKS = j; if (TAB==='Q' || TAB==='P') draw(); }).catch(() => {});
 const REQ = () => (STATE.requests || []).slice().reverse();
 function badge(){ const op = (STATE.feedback || []).filter(x => x.type==='edit' && x.status!=='done' && !(STATE.hidden||{})[x.id] && !REV.some(v => v.id === x.id && rendered(v, ASSETS))).length; $('rn').style.display = op ? 'inline' : 'none'; $('rn').textContent = op;
   const seen = +(st.get('req_seen') || 0), n = REQ().filter(r => new Date(r.time) > seen).length; $('qn').style.display = n ? 'inline' : 'none'; $('qn').textContent = n; }
+// فيديوهات عبده الخاصة: قايمة منفصلة (mine/list.json) صفحة الفريق ما بتقراهاش خالص، والـ MP4 بيترندر لوحده بعد الرفع (mine.yml)
+let MTIMER = null;
+async function drawM(){ clearTimeout(MTIMER); const m = $('m'); let L = [], F = {};
+  try { L = await (await fetch('mine/list.json?' + Date.now(), { cache:'no-store' })).json(); } catch(e){}
+  try { F = await (await fetch(`https://raw.githubusercontent.com/${T.REPO}/main/mine/ready.json?` + Math.floor(Date.now() / 30000), { cache:'no-store' })).json(); } catch(e){}
+  if (TAB !== 'M') return; let wait = false;
+  m.innerHTML = '<div class="note">الفيديوهات دي بتاعتك إنت بس، ومش بتظهر في صفحة الفريق ولا في المكتبة. أول ما الفيديو يترفع بيترندر لوحده في حوالي 10 دقايق، وبعدها زرار التحميل بيظهر.</div>' + (L.length ? '<div class="grid">' + L.slice().reverse().map(v => { const ok = F[v.id] === v.sha; if (!ok) wait = true; const u = `https://github.com/${T.REPO}/releases/download/mine/${encodeURIComponent(v.id)}.mp4`;
+    return `<div class="card"><img class="thumb" style="max-height:300px" src="${esc(v.cover)}" alt="" loading="lazy"><div class="bd"><span class="chip">${esc(v.series)}</span><h3>${esc(v.title)}</h3><div class="meta">${fmt(v.date)}</div><div class="row"><a class="btn b-y" href="${esc(v.file)}" target="_blank">▶ افتح</a>${ok ? `<a class="btn b-g" href="${esc(u)}">⬇ تحميل MP4</a>` : '<span class="btn b-d">⏳ بيترندر…</span>'}</div></div></div>`; }).join('') + '</div>' : '<div class="empty">لسه مفيش فيديوهات هنا.</div>');
+  if (wait) MTIMER = setTimeout(() => TAB === 'M' && drawM(), 45000); }
 function drawQ(){
   const seen = +(st.get('req_seen') || 0), L = REQ();
   $('m').innerHTML = L.length ? '<div class="grid">' + L.map(r => { const i = LOOKS.findIndex(x => x.id === r.look), l = LOOKS[i], nw = new Date(r.time) > seen;
@@ -198,7 +207,7 @@ async function set(name, o){ let r; try { r = await api(Object.assign({ a:'set',
   if (o.series !== undefined) v.series = o.series; if (o.title !== undefined) v.title = o.title; if (o.shown !== undefined) v.shown = o.shown === '1';
   draw(); return true; }
 $('tQ').onclick = () => { TAB='Q'; draw(); }; $('tR').onclick = () => { TAB='R'; draw(); }; $('tP').onclick = () => { TAB='P'; draw(); }; setInterval(async () => { if (!PIN) return; try { STATE = await api({ a:'state' }); badge(); } catch(e){} }, 60000);
-$('tA').onclick = () => { TAB='A'; draw(); }; $('tL').onclick = () => { TAB='L'; FOLDER=null; draw(); };
+$('tM').onclick = () => { TAB='M'; draw(); }; $('tA').onclick = () => { TAB='A'; draw(); }; $('tL').onclick = () => { TAB='L'; FOLDER=null; draw(); };
 $('go').onclick = () => login($('pin').value.trim());
 if (PIN) login(PIN);
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>

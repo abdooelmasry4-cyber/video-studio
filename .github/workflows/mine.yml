@@ -1,0 +1,35 @@
+name: Abdo private videos (MP4 for admin only)
+on:
+  push:
+    paths: ['mine/**.html']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mine
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm install && npm install --no-save ffmpeg-static@5.2.0
+      - name: Render what changed
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release view mine >/dev/null 2>&1 || gh release create mine --title "Abdo private" --notes "Private renders (admin page only)"
+          [ -f mine/ready.json ] || echo '{}' > mine/ready.json
+          for f in mine/*.html; do b=$(basename "$f" .html); s=$(sha256sum "$f" | cut -c1-8)
+            [ "$(jq -r --arg b "$b" '.[$b] // ""' mine/ready.json)" = "$s" ] && continue
+            CHROME_PATH=$(which google-chrome || which google-chrome-stable || which chromium) FFMPEG_PATH=$(node -e "console.log(require('ffmpeg-static'))") WORKERS=4 node render.mjs "$f" output 30
+            gh release upload mine "output/$b.mp4" --clobber
+            jq --arg b "$b" --arg s "$s" '.[$b]=$s' mine/ready.json > r.tmp && mv r.tmp mine/ready.json
+          done
+          git config user.name "render-bot"; git config user.email "render-bot@users.noreply.github.com"
+          git add mine/ready.json; git diff --cached --quiet && exit 0
+          git commit -qm "private video ready"
+          for i in 1 2 3 4; do git pull -q --rebase && git push -q && exit 0; sleep 5; done; exit 1
