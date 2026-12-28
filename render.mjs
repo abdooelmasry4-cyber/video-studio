@@ -98,7 +98,7 @@ for (const file of files) {
   const thumbPath = path.join(outDir, `${name}.jpg`);
   if (tm) fs.writeFileSync(thumbPath, Buffer.from(tm[1].trim(), 'base64'));
 
-  const browser = await chromium.launch({executablePath: process.env.CHROME_PATH || undefined, args: ['--autoplay-policy=no-user-gesture-required', '--disable-gpu-vsync', '--run-all-compositor-stages-before-draw']});
+  const browser = await chromium.launch({executablePath: process.env.CHROME_PATH || undefined, args: ['--autoplay-policy=no-user-gesture-required', '--disable-gpu-vsync', '--run-all-compositor-stages-before-draw', '--enable-unsafe-swiftshader']});
   const probe = await openPage(browser, file, W, H, ours);
   if (ours && await probe.evaluate(() => typeof window.__mixAudio === 'function')) {
     audioPath = path.join(tmp, 'mix.wav'); fs.writeFileSync(audioPath, Buffer.from(await probe.evaluate(() => window.__mixAudio()), 'base64'));
