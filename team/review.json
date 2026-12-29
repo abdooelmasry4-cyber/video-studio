@@ -466,5 +466,15 @@
   "cover": "review/FOMC_Minutes_Classic_12300051.jpg",
   "date": "2026-12-30T00:51+02:00",
   "draft": true
+ },
+ {
+  "id": "FOMC_Minutes_File_12300051",
+  "sha": "2fded189",
+  "title": "محضر الفيدرالي النهارده 9 بالليل (2) ملف المحضر",
+  "series": "الأخبار",
+  "file": "review/FOMC_Minutes_File_12300051.html",
+  "cover": "review/FOMC_Minutes_File_12300051.jpg",
+  "date": "2026-12-30T00:51+02:00",
+  "draft": true
  }
 ]
