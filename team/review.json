@@ -456,5 +456,15 @@
   "cover": "review/Elevator_3D_12282352.jpg",
   "date": "2026-12-29T00:14+02:00",
   "draft": true
+ },
+ {
+  "id": "FOMC_Minutes_Classic_12300051",
+  "sha": "5482c947",
+  "title": "محضر الفيدرالي النهارده 9 بالليل (1) ستايل الأخبار",
+  "series": "الأخبار",
+  "file": "review/FOMC_Minutes_Classic_12300051.html",
+  "cover": "review/FOMC_Minutes_Classic_12300051.jpg",
+  "date": "2026-12-30T00:51+02:00",
+  "draft": true
  }
 ]
