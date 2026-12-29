@@ -476,5 +476,15 @@
   "cover": "review/FOMC_Minutes_File_12300051.jpg",
   "date": "2026-12-30T00:51+02:00",
   "draft": true
+ },
+ {
+  "id": "FOMC_Minutes_Room_12300052",
+  "sha": "dbe59c1c",
+  "title": "محضر الفيدرالي النهارده 9 بالليل (3) أوضة الاجتماع",
+  "series": "الأخبار",
+  "file": "review/FOMC_Minutes_Room_12300052.html",
+  "cover": "review/FOMC_Minutes_Room_12300052.jpg",
+  "date": "2026-12-30T00:52+02:00",
+  "draft": true
  }
 ]
