@@ -496,5 +496,15 @@
   "cover": "review/Flash_Crash_YearEnd_12301652.jpg",
   "date": "2026-12-30T16:52+02:00",
   "draft": true
+ },
+ {
+  "id": "Flash_Crash_News_12301707",
+  "sha": "913a30b7",
+  "title": "أسوأ أسبوع في السنة (2) ستايل الأخبار",
+  "series": "أخرى",
+  "file": "review/Flash_Crash_News_12301707.html",
+  "cover": "review/Flash_Crash_News_12301707.jpg",
+  "date": "2026-12-30T17:07+02:00",
+  "draft": true
  }
 ]
