@@ -113,5 +113,7 @@ const pushUI = async (box, name, toast) => {
   if (s && Notification.permission === 'granted') { done(); if (st.get('push_ep') !== s.endpoint || Date.now() - (+st.get('push_t') || 0) > 3 * 864e5) save(s).catch(() => {}); }
   else on();
 };
-window.TeamLib = { pushUI, isDraft, isBack, applyBack, pickOf, coverOf, askCover, musicList, mixer, LOCALCOVER: LOCAL, pv: () => (IDX && IDX.pv) || [], T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, epOf, byEp };
+// الفولدرات = القايمة الأساسية + أي فولدر جديد عبده عمله وفيه فيديو ظاهر
+const seriesList = S => { const V = (S && S.videos) || {}, x = [...new Set(Object.values(V).filter(v => v.shown && v.series).map(v => v.series))].filter(s => !T.SERIES.includes(s)); return [...T.SERIES.filter(s => s !== 'أخرى'), ...x, 'أخرى']; };
+window.TeamLib = { seriesList, pushUI, isDraft, isBack, applyBack, pickOf, coverOf, askCover, musicList, mixer, LOCALCOVER: LOCAL, pv: () => (IDX && IDX.pv) || [], T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, epOf, byEp };
 })();

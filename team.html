@@ -8,7 +8,7 @@
 <main id="m"><div class="empty">⏳ بيحمّل…</div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone" id="ph"></div><div class="side" id="sd"></div></div>
 <div class="toast" id="toast"></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=20"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=21"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, mount, nice, fmt, rendered, pickOf, coverOf, askCover, musicList, mixer } = TeamLib;
 let MUS = [], MIX = null, SEL = {}; musicList().then(l => MUS = l).catch(() => {});
@@ -162,7 +162,7 @@ const jpg = n => { const lc = TeamLib.LOCALCOVER[n.slice(0,-4)]; if (lc) return 
 function drawL(){
   const m = $('m'), L = shown();
   if (!FOLDER) {
-    const S = T.SERIES.map(s => ({ s, it: L.filter(x => x.s===s) })).filter(x => x.it.length);
+    const S = TeamLib.seriesList(STATE).map(s => ({ s, it: L.filter(x => x.s===s) })).filter(x => x.it.length);
     m.innerHTML = S.length ? '<div class="folders">' + S.map(x => `<div class="folder" data-f="${esc(x.s)}">
       <div class="stack">${x.it.slice(0,3).map(y => jpg(y.a.name)).filter(Boolean).map(u => `<img src="${u}" alt="" loading="lazy">`).join('') || '<div class="ic">📁</div>'}</div>
       <h3>${esc(x.s)}</h3><div class="meta">${x.it.length} فيديو</div></div>`).join('') + '</div>' : '<div class="empty">لسه مفيش فيديوهات في المكتبة.</div>';

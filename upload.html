@@ -11,33 +11,42 @@ main{max-width:760px}.box{background:var(--card);border:1px solid var(--line);bo
 .f .in{display:grid;grid-template-columns:76px 1fr auto;gap:8px;margin:6px 0}.f .in input{min-width:0}
 .pb{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}.pb i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--y),var(--y2));transition:width .4s}.f.ok .pb i{background:var(--g)}.f.bad .pb i{background:var(--r)}
 .f .s{font-size:14px;font-weight:700;margin-top:6px}.f.ok .s{color:var(--g)}.f.bad .s{color:#ff8a95}
+.adm .bg3d,.adm header{display:none}.adm{background:transparent!important;min-height:0}.adm main{max-width:none;padding:4px}
 </style></head><body>
 <div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
 <header><img src="team/logo.png" alt=""><h1>رفع الفيديوهات للمكتبة</h1><a class="btn b-d" href="team.html">📁 المكتبة</a></header>
 <main id="m"><div class="empty">ثواني…</div></main><div class="toast" id="toast"></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=12"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=21"></script>
 <script>
 const { T, $, st, esc, api } = TeamLib;
 // المفتاح بييجي في اللينك بعد #، فمش بيتبعت لأي حد غير جدول عبده
-const K = new URLSearchParams(location.hash.slice(1)).get('k') || '', MIN = 2.5 * 1024 * 1024, MAX = 380 * 1024 * 1024;
-let ASK = '', Q = [], BUSY = false, HAVE = {};
+const HP = new URLSearchParams(location.hash.slice(1)), ADM = !!HP.get('admin') && window.parent !== window && typeof parent.upPin === 'function', MIN = 2.5 * 1024 * 1024, MAX = 380 * 1024 * 1024;
+let K = HP.get('k') || '', OWN = false, ASK = '', Q = [], BUSY = false, HAVE = {};
 const mb = b => (b / 1048576).toFixed(b < 1e7 ? 1 : 0) + ' ميجا', sleep = t => new Promise(r => setTimeout(r, t));
 const closed = () => $('m').innerHTML = '<div class="empty">🔒 الرفع مقفول دلوقتي.<br>اطلب من عبده لينك جديد.</div>';
-(async () => { let r = null; for (let i = 0; i < 3 && !r; i++) { try { r = await api({ a:'upcheck', k:K }); } catch(e){ await sleep(1500); } }
+// عبده من لوحة التحكم: بيفتح الرفع لوحده بالرقم السري وقت الرفع بس، وبيقفله بعد ما يخلص لو كان مقفول
+async function adminKey(){ const r = await api({ a:'upstate', pin:parent.upPin() }); if (!r.ok) throw new Error('الرقم السري'); if (r.open) { K = r.key; return; }
+  const o = await api({ a:'upopen', pin:parent.upPin() }); if (!o.ok || !o.key) throw new Error('x'); K = o.key; OWN = true; }
+async function adminEnd(){ if (OWN) { OWN = false; try { await api({ a:'upclose', pin:parent.upPin() }); } catch(e){} } try { parent.upDone(); } catch(e){} }
+const NEWF = '➕ فولدر جديد…', folder = () => $('ser').value === NEWF ? $('nf').value.replace(/\s+/g, ' ').trim().slice(0, 60) : $('ser').value;
+window.setFolder = f => { if (!BUSY && $('ser')) { if (![...$('ser').options].some(o => o.value === f)) $('ser').add(new Option(f), 0); $('ser').value = f; $('ser').onchange(); } };
+if (ADM) document.body.classList.add('adm');
+(async () => { if (ADM) { try { HAVE = (await api({ a:'state' })).videos || {}; } catch(e){} ui(); if (HP.get('f')) setFolder(HP.get('f')); new ResizeObserver(() => parent.upH($('m').offsetHeight + 24)).observe($('m')); return; }
+  let r = null; for (let i = 0; i < 3 && !r; i++) { try { r = await api({ a:'upcheck', k:K }); } catch(e){ await sleep(1500); } }
   if (!r) { $('m').innerHTML = '<div class="empty">النت واقع، اقفل الصفحة وافتحها تاني.</div>'; return; }
   if (!r.ok || r.feedback) { closed(); return; }
   try { HAVE = (await api({ a:'state' })).videos || {}; } catch(e){}
   ui(); })();
 function ui(){
-  $('m').innerHTML = `<div class="box"><label for="who">اسمك</label><input type="text" id="who" value="${esc(st.get('team_name') || '')}" placeholder="مثلاً: أشرف">
-     <label for="ser">الفولدر</label><select id="ser">${T.SERIES.map(s => `<option ${s === 'لو كنت مكاني' ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><div class="meta" id="hv"></div></div>
+  $('m').innerHTML = `<div class="box"><label for="who" ${ADM ? 'hidden' : ''}>اسمك</label><input type="text" id="who" ${ADM ? 'hidden' : ''} value="${ADM ? 'عبده' : esc(st.get('team_name') || '')}" placeholder="مثلاً: أشرف">
+     <label for="ser">الفولدر</label><select id="ser">${TeamLib.seriesList({ videos:HAVE }).concat(ADM ? [NEWF] : []).map(s => `<option ${s === 'لو كنت مكاني' ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><input type="text" id="nf" maxlength="60" placeholder="اسم الفولدر الجديد" aria-label="اسم الفولدر الجديد" style="display:none"><div class="meta" id="hv"></div></div>
    <div class="box"><div class="drop" id="dz" tabindex="0" role="button">🎬 اختار الفيديوهات<small>تقدر تختار الـ15 مرة واحدة</small></div><input type="file" id="fi" accept="video/*,.mp4,.mov" multiple hidden>
      <div id="ls" style="display:flex;flex-direction:column;gap:10px"></div><button class="btn b-y" id="go" style="display:none;font-size:18px;padding:14px">📤 ارفعهم للمكتبة</button><div class="meta" id="tt"></div></div>`;
   const dz = $('dz'); dz.onclick = () => $('fi').click(); dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fi').click(); } };
   dz.ondragover = e => { e.preventDefault(); dz.classList.add('on'); }; dz.ondragleave = () => dz.classList.remove('on'); dz.ondrop = e => { e.preventDefault(); dz.classList.remove('on'); add(e.dataTransfer.files); };
-  $('fi').onchange = e => { add(e.target.files); e.target.value = ''; }; $('ser').onchange = have; $('who').onchange = () => st.set('team_name', $('who').value.trim()); $('go').onclick = run; have(); }
+  $('fi').onchange = e => { add(e.target.files); e.target.value = ''; }; $('ser').onchange = () => { $('nf').style.display = $('ser').value === NEWF ? '' : 'none'; if ($('ser').value === NEWF) $('nf').focus(); have(); }; $('nf').oninput = have; $('who').onchange = () => st.set('team_name', $('who').value.trim()); $('go').onclick = run; have(); }
 const epsIn = s => Object.values(HAVE).filter(v => v.shown && v.series === s).map(v => TeamLib.epOf(v.title)).filter(n => n < 1e9).sort((a, b) => a - b);
-function have(){ const e = epsIn($('ser').value); $('hv').textContent = e.length ? 'موجود في الفولدر ده: الحلقات ' + e.join('، ') : 'الفولدر ده لسه مفيهوش حلقات مترقمة.'; Q.forEach(warn); }
+function have(){ const e = epsIn(folder()); $('hv').textContent = e.length ? 'موجود في الفولدر ده: الحلقات ' + e.join('، ') : 'الفولدر ده لسه مفيهوش حلقات مترقمة.'; Q.forEach(warn); }
 // رقم الحلقة من اسم الملف: «الحلقة 7» أو «7.mp4» أو «الحلقة السابعة». تواريخ ملفات الواتساب والموبايل ما تتحسبش
 const ORD = ['حادي|اول|أول','تاني|ثاني','تالت|ثالث','رابع','خامس','سادس','سابع','تامن|ثامن','تاسع','عاشر'];
 function guess(name){
@@ -58,10 +67,10 @@ function add(files){
     $('ls').appendChild(el); }
   ASK = ''; Q.forEach(warn); foot(); }
 const ep = q => parseInt(q.el.querySelector('.ep').value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10) || 0;
-function warn(q){ if (q.st !== 'new') return; const n = ep(q), a = n && epsIn($('ser').value).includes(n), b = n && Q.some(x => x !== q && ep(x) === n);
+function warn(q){ if (q.st !== 'new') return; const n = ep(q), a = n && epsIn(folder()).includes(n), b = n && Q.some(x => x !== q && ep(x) === n);
   say(q, '', a ? `⚠️ الحلقة ${n} موجودة في الفولدر بالفعل` : b ? `⚠️ فيه أكتر من فيديو برقم ${n}` : n ? mb(q.f.size) : `✍️ اكتب رقم الحلقة · ${mb(q.f.size)}`); }
 function say(q, c, t){ q.el.className = 'f ' + c; q.el.querySelector('.s').textContent = t; }
-function foot(){ const w = Q.filter(q => q.st === 'new' || q.st === 'bad').length, d = Q.filter(q => q.st === 'ok').length;
+function foot(){ if (ADM) { const o = Q.filter(q => q.st === 'ok').length; try { parent.upBusy(BUSY ? `⏳ بيرفع ${o}/${Q.length}` : ''); } catch(e){} } const w = Q.filter(q => q.st === 'new' || q.st === 'bad').length, d = Q.filter(q => q.st === 'ok').length;
   $('go').style.display = w || BUSY ? 'inline-flex' : 'none'; $('go').disabled = BUSY; $('go').textContent = BUSY ? '⏳ بيرفع… ما تقفلش الصفحة' : ASK ? ASK + '. دوس تاني وهترفع برضه' : Q.some(q => q.st === 'bad') ? `🔁 كمّل رفع (${w})` : `📤 ارفع ${w} فيديو للمكتبة`;
   $('tt').textContent = d ? `✅ خلص ${d} من ${Q.length}. كل فيديو بيظهر في المكتبة بعد 5 لـ10 دقايق.` : ''; }
 const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = no; r.readAsDataURL(blob); });
@@ -74,18 +83,18 @@ async function one(q, i){
   const title = (e ? 'الحلقة ' + e : '') + (ti ? (e ? ' — ' : '') + ti : '') || q.f.name.replace(/\.[^.]+$/, '');
   for (; q.part < n; q.part++) { say(q, '', q.part ? `⏳ بيترفع ${Math.round(q.part / n * 100)}%` : '⏳ بدأ الرفع، أول حتة بتاخد شوية'); bar.style.width = (q.part + .4) / n * 100 + '%';
     await post({ a:'upart', id:q.id, i:q.part, n, data: await b64(q.f.slice(q.part * PART, (q.part + 1) * PART)) }); bar.style.width = (q.part + 1) / n * 100 + '%'; }
-  await post({ a:'updone', id:q.id, n, size:q.f.size, series:$('ser').value, title, name:$('who').value.trim() });
-  q.st = 'ok'; say(q, 'ok', '✅ اترفع. بيتجهز وهيظهر في المكتبة'); HAVE[q.id + '.mp4'] = { series:$('ser').value, shown:true, title }; }
+  await post({ a:'updone', id:q.id, n, size:q.f.size, series:q.ser, title, name:$('who').value.trim() });
+  q.st = 'ok'; say(q, 'ok', '✅ اترفع. بيتجهز وهيظهر في المكتبة'); HAVE[q.id + '.mp4'] = { series:q.ser, shown:true, title }; }
 async function run(){
   if (BUSY) return; if (!$('who').value.trim()) { $('who').scrollIntoView({ block:'center' }); $('who').focus(); $('who').style.borderColor = 'var(--r)'; toast('اكتب اسمك الأول'); return; } $('who').style.borderColor = ''; st.set('team_name', $('who').value.trim());
-  const L = Q.filter(q => q.st === 'new' || q.st === 'bad'), S = $('ser').value;
+  const L = Q.filter(q => q.st === 'new' || q.st === 'bad'), S = folder(); if (!S) { $('nf').style.borderColor = 'var(--r)'; $('nf').focus(); toast('اكتب اسم الفولدر الجديد'); return; } $('nf').style.borderColor = ''; L.forEach(q => q.ser = S);
   const dup = L.filter(q => ep(q) && (epsIn(S).includes(ep(q)) || L.some(x => x !== q && ep(x) === ep(q))));
   // من غير نافذة تأكيد: متصفح الواتساب بيقفلها لوحده والرفع ما بيبدأش
   const no = L.filter(q => !ep(q)).length, why = dup.length ? '⚠️ فيه أرقام حلقات متكررة' : no ? `⚠️ ${no} فيديو من غير رقم حلقة` : '';
   if (why && !ASK) { ASK = why; foot(); return; } ASK = '';
-  BUSY = true; $('ser').disabled = true; foot(); let i = 0, lock = null; try { lock = await navigator.wakeLock.request('screen'); } catch(e){}
+  BUSY = true; $('ser').disabled = $('nf').disabled = true; foot(); if (ADM) { try { await adminKey(); } catch(e){ BUSY = false; $('ser').disabled = $('nf').disabled = false; foot(); toast(e.message === 'الرقم السري' ? 'الرقم السري غلط، ادخل لوحة التحكم تاني' : 'النت وقع، دوس ارفع تاني'); return; } } let i = 0, lock = null; try { lock = await navigator.wakeLock.request('screen'); } catch(e){}
   for (const q of L) { try { await one(q, i++); } catch(e){ q.st = 'bad'; say(q, 'bad', e.message === 'closed' ? '🔒 الرفع اتقفل. اطلب من عبده لينك جديد' : `❌ وقف (${e.message === 'net' ? 'النت' : e.message}). دوس «كمّل رفع» وهيكمل من نفس المكان`); if (e.message === 'closed') break; } foot(); }
-  BUSY = false; $('ser').disabled = false; try { lock && lock.release(); } catch(e){} foot(); have(); }
+  BUSY = false; $('ser').disabled = $('nf').disabled = false; if (ADM) await adminEnd(); try { lock && lock.release(); } catch(e){} foot(); have(); }
 function toast(t){ const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3200); }
 window.onbeforeunload = e => { if (BUSY) { e.preventDefault(); return ''; } };
 </script></body></html>

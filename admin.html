@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>التحكم — مكتبة الفريق</title><meta name="robots" content="noindex"><link rel="manifest" href="admin.webmanifest"><meta name="theme-color" content="#06070a"><link rel="apple-touch-icon" href="team/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="تحكم عبده">
-<link rel="stylesheet" href="team/team.css?v=9"></head><body>
+<link rel="stylesheet" href="team/team.css?v=10"><style>@media(max-width:760px){.tabs{flex-wrap:wrap;justify-content:center;border-radius:26px;width:100%}.tab{white-space:nowrap}}</style></head><body>
 <div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
 <header><img src="team/logo.png" alt=""><h1>لوحة التحكم (عبده بس)</h1>
-<div class="tabs" id="tabs" style="display:none"><button class="tab on" id="tR">🎬 المراجعة <b id="rn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button><button class="tab" id="tM">🔒 فيديوهاتي</button><button class="tab" id="tA">كل الفيديوهات</button><button class="tab" id="tL">المكتبة</button><button class="tab" id="tP">📸 صور أحمد</button><button class="tab" id="tQ">📩 طلبات أحمد <b id="qn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button></div>
+<div class="tabs" id="tabs" style="display:none"><button class="tab on" id="tR">🎬 المراجعة <b id="rn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button><button class="tab" id="tM">🔒 فيديوهاتي</button><button class="tab" id="tA">كل الفيديوهات</button><button class="tab" id="tL">المكتبة</button><button class="tab" id="tU">⬆️ ارفع فيديوهات</button><button class="tab" id="tP">📸 صور أحمد</button><button class="tab" id="tQ">📩 طلبات أحمد <b id="qn" style="display:none;background:var(--r);color:#fff;border-radius:20px;padding:0 8px;margin-inline-start:4px"></b></button></div>
 <a class="btn b-d" href="team.html" target="_blank">👀 صفحة الفريق</a></header>
 <main id="m"><div class="card"><div class="bd"><h3>اكتب الرقم السري</h3><input type="password" id="pin" inputmode="numeric"><button class="btn b-y" id="go">دخول</button><div class="meta" id="msg"></div></div></div></main>
+<div id="up" style="display:none;max-width:820px;margin:0 auto;padding:0 8px 40px"></div>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone"><video id="modV" controls playsinline></video></div><div class="side"><h2 id="modT"></h2></div></div>
 <div class="modal" id="pick" style="align-items:flex-start"><div style="width:100%;max-width:1100px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 id="pickT" style="margin:0"></h2><button class="btn b-d" id="pickX" style="flex:none">✕ قفل</button></div><div id="pickL"></div></div></div>
-<script src="team/config.js?v=4"></script><script src="team/team.js?v=20"></script>
+<script src="team/config.js?v=4"></script><script src="team/team.js?v=21"></script>
 <script>
 const { T, $, st, esc, api, rel, dl, nice, fmt, rendered, pickOf, coverOf, askCover, musicList } = TeamLib; let MUS = []; musicList().then(l => MUS = l).catch(() => {});
 const cvBtn = (id, k) => `<button class="btn b-d" data-cv="${esc(id)}" data-ck="${k}">🖼 غيّر الكفر</button>`;
@@ -31,7 +32,11 @@ const titleOf = n => V()[n]?.title || nice(n);
 function play(n){ $('modT').textContent = titleOf(n); $('mod').classList.add('on'); TeamLib.mount($('modV'), n); }
 $('modX').onclick = () => { $('modV').pause(); $('modV').removeAttribute('src'); $('modV').load(); $('mod').classList.remove('on'); };
 $('pickX').onclick = () => $('pick').classList.remove('on');
-function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tM').classList.toggle('on', TAB==='M'); $('tA').classList.toggle('on', TAB==='A'); $('tL').classList.toggle('on', TAB==='L'); $('tQ').classList.toggle('on', TAB==='Q'); $('tP').classList.toggle('on', TAB==='P'); badge(); TAB==='R' ? drawR() : TAB==='M' ? drawM() : TAB==='P' ? drawP() : TAB==='A' ? drawA() : TAB==='L' ? drawL() : drawQ(); }
+// رفع من جهاز عبده: نفس صفحة الرفع جوه إطار ثابت، فالتنقل بين التابات ما بيوقفش الرفع
+window.upPin = () => PIN; window.upH = h => { const f = $('upF'); if (f) f.style.height = h + 'px'; };
+window.upBusy = x => { $('tU').textContent = x || '⬆️ ارفع فيديوهات'; }; window.upDone = async () => { try { STATE = await api({ a:'state' }); } catch(e){} if (TAB === 'L') draw(); };
+function openUp(f){ TAB = 'U'; if (!$('upF')) $('up').innerHTML = `<iframe id="upF" title="رفع فيديوهات" allow="screen-wake-lock" src="upload.html?in=1#admin=1&f=${encodeURIComponent(f || '')}" style="width:100%;height:560px;border:0;background:transparent"></iframe>`; else if (f) { try { $('upF').contentWindow.setFolder(f); } catch(e){} } draw(); }
+function draw(){ $('up').style.display = TAB==='U' ? 'block' : 'none'; $('m').style.display = TAB==='U' ? 'none' : ''; $('tU').classList.toggle('on', TAB==='U'); $('tR').classList.toggle('on', TAB==='R'); $('tM').classList.toggle('on', TAB==='M'); $('tA').classList.toggle('on', TAB==='A'); $('tL').classList.toggle('on', TAB==='L'); $('tQ').classList.toggle('on', TAB==='Q'); $('tP').classList.toggle('on', TAB==='P'); badge(); TAB==='U' ? 0 : TAB==='R' ? drawR() : TAB==='M' ? drawM() : TAB==='P' ? drawP() : TAB==='A' ? drawA() : TAB==='L' ? drawL() : drawQ(); }
 let LOOKS = []; fetch('team/looks.json?' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(j => { LOOKS = j; if (TAB==='Q' || TAB==='P') draw(); }).catch(() => {});
 const REQ = () => (STATE.requests || []).slice().reverse();
 function badge(){ const op = (STATE.feedback || []).filter(x => x.type==='edit' && x.status!=='done' && !(STATE.hidden||{})[x.id] && !REV.some(v => v.id === x.id && rendered(v, ASSETS))).length; $('rn').style.display = op ? 'inline' : 'none'; $('rn').textContent = op;
@@ -136,7 +141,7 @@ async function addRev(){
     setTimeout(draw, 2500);
   } catch(e){ M.textContent = '❌ ما اترفعش (' + e.message + ') — لو أول مرة: لازم تحدّث كود الجدول.'; $('aGo').disabled = false; }
 }
-const opts = s => T.SERIES.map(x => `<option ${x===s?'selected':''}>${esc(x)}</option>`).join('');
+const opts = s => TeamLib.seriesList(STATE).map(x => `<option ${x===s?'selected':''}>${esc(x)}</option>`).join('');
 function drawA(){
   const all = mp4s().filter(a => !Q || a.name.toLowerCase().includes(Q) || titleOf(a.name).includes(Q));
   $('m').innerHTML = `<div class="note">الفيديو اللي زراره أخضر «ظاهر» بس هو اللي الفريق يشوفه، جوه فولدر سلسلته. التعديل بيتسجل على طول.</div>
@@ -154,20 +159,20 @@ function drawA(){
 function drawL(){
   const L = mp4s().filter(a => V()[a.name]?.shown);
   if (!FOLDER) {
-    $('m').innerHTML = `<div class="card" style="margin-bottom:16px"><div class="bd" id="upBox"><h3>📤 رفع الفريق للمكتبة</h3><div class="meta">بيشوف الحالة…</div></div></div><div class="note">ده نفس شكل المكتبة عند الفريق. ادخل أي فولدر تقدر تشيل منه فيديو أو تضيف أو تنقله لفولدر تاني.</div><div class="grid">` +
-      T.SERIES.map(s => { const n = L.filter(a => (V()[a.name].series || 'أخرى') === s).length;
+    $('m').innerHTML = `<button class="btn b-y" id="upMe" style="width:100%;font-size:18px;padding:14px;margin-bottom:16px">⬆️ ارفع فيديوهات من جهازك للمكتبة</button><div class="card" style="margin-bottom:16px"><div class="bd" id="upBox"><h3>📤 رفع الفريق للمكتبة</h3><div class="meta">بيشوف الحالة…</div></div></div><div class="note">ده نفس شكل المكتبة عند الفريق. ادخل أي فولدر تقدر تشيل منه فيديو أو تضيف أو تنقله لفولدر تاني.</div><div class="grid">` +
+      TeamLib.seriesList(STATE).map(s => { const n = L.filter(a => (V()[a.name].series || 'أخرى') === s).length;
         return `<div class="folder" data-f="${esc(s)}"><div class="ic">📁</div><div><h3>${esc(s)}</h3><div class="meta">${n ? n + ' فيديو' : 'فاضي — مش ظاهر للفريق'}</div></div></div>`; }).join('') + '</div>';
-    upBox(); document.querySelectorAll('[data-f]').forEach(d => d.onclick = () => { FOLDER = d.dataset.f; draw(); }); return; }
+    $('upMe').onclick = () => openUp(); upBox(); document.querySelectorAll('[data-f]').forEach(d => d.onclick = () => { FOLDER = d.dataset.f; draw(); }); return; }
   const items = TeamLib.byEp(L.filter(a => (V()[a.name].series || 'أخرى') === FOLDER), a => titleOf(a.name));
-  $('m').innerHTML = `<div class="row" style="margin-bottom:14px"><button class="btn b-d" id="bk">→ رجوع للفولدرات</button><button class="btn b-g" id="add">➕ ضيف فيديو للفولدر ده</button></div>
+  $('m').innerHTML = `<div class="row" style="margin-bottom:14px"><button class="btn b-d" id="bk">→ رجوع للفولدرات</button><button class="btn b-y" id="upHere">⬆️ ارفع من جهازك للفولدر ده</button><button class="btn b-g" id="add">➕ ضيف فيديو اترندر قبل كده</button></div>
     <h2 style="margin:0 0 14px">📁 ${esc(FOLDER)}</h2>` + (items.length ? '<div class="grid">' + items.map(a => { const j = jpgOf(a.name);
     return `<div class="card">${j ? `<img class="thumb" style="max-height:260px;cursor:pointer" data-p="${esc(a.name)}" src="${dl(j.name)}" alt="">` : ''}<div class="bd">
       <h3>${esc(titleOf(a.name))}</h3><div class="meta">${fmt(a.created_at)}</div>
       <button class="btn b-y" data-p="${esc(a.name)}">▶ معاينة</button>${cvBtn(a.name.slice(0,-4), 'lib')}${bkBtn(a.name)}
       <div class="row" style="align-items:center"><span class="meta" style="flex:none">انقله لـ</span><select data-s="${esc(a.name)}">${opts(FOLDER)}</select></div>
-      <button class="btn b-r" data-rm="${esc(a.name)}">🗑 شيله من المكتبة</button></div></div>`; }).join('') + '</div>' : '<div class="empty">الفولدر فاضي. دوس «ضيف فيديو».</div>');
+      <button class="btn b-r" data-rm="${esc(a.name)}">🗑 شيله من المكتبة</button></div></div>`; }).join('') + '</div>' : '<div class="empty">الفولدر فاضي. دوس «ارفع من جهازك».</div>');
   $('bk').onclick = () => { FOLDER = null; draw(); };
-  $('add').onclick = openPick;
+  $('add').onclick = openPick; $('upHere').onclick = () => openUp(FOLDER);
   bind();
 }
 async function upBox(a = 'upstate'){
@@ -207,7 +212,7 @@ async function set(name, o){ let r; try { r = await api(Object.assign({ a:'set',
   if (o.series !== undefined) v.series = o.series; if (o.title !== undefined) v.title = o.title; if (o.shown !== undefined) v.shown = o.shown === '1';
   draw(); return true; }
 $('tQ').onclick = () => { TAB='Q'; draw(); }; $('tR').onclick = () => { TAB='R'; draw(); }; $('tP').onclick = () => { TAB='P'; draw(); }; setInterval(async () => { if (!PIN) return; try { STATE = await api({ a:'state' }); badge(); } catch(e){} }, 60000);
-$('tM').onclick = () => { TAB='M'; draw(); }; $('tA').onclick = () => { TAB='A'; draw(); }; $('tL').onclick = () => { TAB='L'; FOLDER=null; draw(); };
+$('tU').onclick = () => openUp(); $('tM').onclick = () => { TAB='M'; draw(); }; $('tA').onclick = () => { TAB='A'; draw(); }; $('tL').onclick = () => { TAB='L'; FOLDER=null; draw(); };
 $('go').onclick = () => login($('pin').value.trim());
 if (PIN) login(PIN);
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
