@@ -516,5 +516,15 @@
   "cover": "review/Flash_Crash_Case_12301707.jpg",
   "date": "2026-12-30T17:07+02:00",
   "draft": true
+ },
+ {
+  "id": "Hormuz_Oil_Classic_12311901",
+  "sha": "e4787dd7",
+  "title": "مضيق هرمز والبترول (1) ستايل الأخبار",
+  "series": "الأخبار",
+  "file": "review/Hormuz_Oil_Classic_12311901.html",
+  "cover": null,
+  "date": "2026-12-31T19:01+02:00",
+  "draft": true
  }
 ]
