@@ -549,12 +549,22 @@
  },
  {
   "id": "Greed_Fight_60s_01011433",
-  "sha": "4105f8fd",
-  "title": "خناقة الشارت: إنت ضد الطمع",
+  "sha": "04ce85b8",
+  "title": "خناقة الشارت 2D: إنت ضد الطمع",
   "series": "أخرى",
   "file": "review/Greed_Fight_60s_01011433.html",
   "cover": null,
-  "date": "2027-01-01T14:53+02:00",
+  "date": "2027-01-01T15:22+02:00",
+  "draft": true
+ },
+ {
+  "id": "Greed_Fight_3D_01011523",
+  "sha": "a49cb949",
+  "title": "خناقة الشارت 3D: كاميرا بتقطع",
+  "series": "أخرى",
+  "file": "review/Greed_Fight_3D_01011523.html",
+  "cover": null,
+  "date": "2027-01-01T15:22+02:00",
   "draft": true
  }
 ]
