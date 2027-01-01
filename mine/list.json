@@ -1,5 +1,14 @@
 [
  {
+  "id": "Resto_Ep1_Kiosk",
+  "title": "ريستو 1 — كشك المهارات",
+  "series": "ريستو",
+  "file": "mine/Resto_Ep1_Kiosk.html",
+  "cover": "mine/Resto_Ep1_Kiosk.jpg",
+  "sha": "e00eaf6d",
+  "date": "2027-01-01T16:24:17Z"
+ },
+ {
   "id": "Restartech_Sites1_Flyne",
   "title": "مواقع مجانية 1 — Flyne فيديوهات AI مجانًا",
   "series": "ريستارتك",
