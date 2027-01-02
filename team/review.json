@@ -588,5 +588,17 @@
   "draft": true,
   "group": "iran_strike",
   "theme": "dark"
+ },
+ {
+  "id": "Iran_Strike_WarRoom_Light_01021157",
+  "sha": "7e1d6d36",
+  "title": "أمريكا بتفتتح 2027 بضرب إيران — غرفة العمليات",
+  "series": "الأخبار",
+  "file": "review/Iran_Strike_WarRoom_Light_01021157.html",
+  "cover": null,
+  "date": "2027-01-02T11:57+02:00",
+  "group": "iran_strike",
+  "theme": "light",
+  "draft": true
  }
 ]
