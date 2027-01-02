@@ -584,7 +584,9 @@
   "series": "الأخبار",
   "file": "review/Iran_Strike_WarRoom_01021121.html",
   "cover": null,
-  "date": "2027-01-02T11:48+02:00",
-  "draft": true
+  "date": "2027-01-02T11:57+02:00",
+  "draft": true,
+  "group": "iran_strike",
+  "theme": "dark"
  }
 ]
