@@ -1,0 +1,327 @@
+{
+ "made": [
+  {
+   "id": "news",
+   "name": "ستايل الأخبار الأساسي",
+   "group": "الأخبار",
+   "note": "كروت كريمي بإطار أسود، شريط «عاجل» وتيكر. الأساس لأي خبر.",
+   "from": "FOMC_Minutes_Classic_12300051",
+   "made": true
+  },
+  {
+   "id": "warroom",
+   "name": "غرفة العمليات",
+   "group": "الأخبار",
+   "note": "خريطة حرب غامقة، أحمد في كارت تحت والخريطة فوق.",
+   "from": "Iran_Strike_WarRoom_01021121",
+   "made": true
+  },
+  {
+   "id": "warneon",
+   "name": "غرفة العمليات نيون",
+   "group": "الأخبار",
+   "note": "نفس فكرة غرفة العمليات بإضاءة نيون.",
+   "from": "Trump_Iran_Timing_WarRoom_01021159",
+   "made": true
+  },
+  {
+   "id": "satmap",
+   "name": "خريطة القمر الصناعي",
+   "group": "الأخبار",
+   "note": "خريطة قمر صناعي حقيقية، علم الدولة جوه حدودها، خطوط ملاحة بتترسم.",
+   "from": "Hormuz_Protection_SatMap_01021456",
+   "made": true
+  },
+  {
+   "id": "radar",
+   "name": "رادار الملاحة",
+   "group": "الأخبار",
+   "note": "شاشة رادار خضرا بمسح دوّار. نفس مشاهد القمر الصناعي.",
+   "from": "Hormuz_Protection_Radar_01021501",
+   "made": true
+  },
+  {
+   "id": "seamap",
+   "name": "الخريطة البحرية",
+   "group": "الأخبار",
+   "note": "خريطة ملاحة فاتحة من الخليج لمصر، سفن وألغام ومسار.",
+   "from": "Hormuz_Oil_Map_12311901",
+   "made": true
+  },
+  {
+   "id": "sea",
+   "name": "البحر والألغام",
+   "group": "الأخبار",
+   "note": "منظر جانبي لبحر بالليل، ناقلات فوق وألغام تحت والكاميرا بتغطس.",
+   "from": "Hormuz_Oil_Sea_12311901",
+   "made": true
+  },
+  {
+   "id": "studio3d",
+   "name": "استوديو 3D",
+   "group": "الأخبار",
+   "note": "استوديو أخبار ثلاثي الأبعاد بهوية أحمد.",
+   "from": "Trump_Iran_Timing_Studio3D_01021332",
+   "made": true
+  },
+  {
+   "id": "case",
+   "name": "ملف القضية",
+   "group": "الأخبار",
+   "note": "لوحة تحقيق فلّين، صور بولارويد وخيط أحمر بين المحطات.",
+   "from": "Flash_Crash_Case_12301707",
+   "made": true
+  },
+  {
+   "id": "monster",
+   "name": "وحش الشارت",
+   "group": "الأخبار",
+   "note": "عالم شارت غامق والـ Flash Crash وحش شمعة حمرا.",
+   "from": "Flash_Crash_YearEnd_12301652",
+   "made": true
+  },
+  {
+   "id": "file",
+   "name": "ملف المحضر",
+   "group": "الأخبار",
+   "note": "مكتب خشب، كل فكرة ورقة بتترمي من الملف، ماركر وأختام.",
+   "from": "FOMC_Minutes_File_12300051",
+   "made": true
+  },
+  {
+   "id": "room",
+   "name": "أوضة الاجتماع",
+   "group": "الأخبار",
+   "note": "باب بيتفتح على أوضة اجتماع بترابيزة وشاشة حيطة.",
+   "from": "FOMC_Minutes_Room_12300052",
+   "made": true
+  },
+  {
+   "id": "tower",
+   "name": "برج السوق",
+   "group": "الأخبار",
+   "note": "كل فكرة أوضة في دور، والكاميرا أسانسير.",
+   "from": "Cuba_Gold_Tower_12281625",
+   "made": true
+  },
+  {
+   "id": "boxing",
+   "name": "حلبة الملاكمة",
+   "group": "الأخبار",
+   "note": "«مين هيكسب؟» رقمين بيتخانقوا في حلبة.",
+   "from": "PCE_News_Boxing_12230045",
+   "made": true
+  },
+  {
+   "id": "troom",
+   "name": "غرفة التداول",
+   "group": "الأخبار",
+   "note": "شبابيك غامقة وأجندة اقتصادية.",
+   "from": "PCE_News_TradingRoom_12230045",
+   "made": true
+  },
+  {
+   "id": "airport",
+   "name": "لوحة المطار",
+   "group": "المواعيد",
+   "note": "لوحة مطار بتقلّب الحروف وبوردنج باس. للمواعيد والجداول.",
+   "from": "Exness_Holidays_Airport_12221536",
+   "made": true
+  },
+  {
+   "id": "street",
+   "name": "شارع السوق",
+   "group": "المواعيد",
+   "note": "محلات بتقفل وتفتح وساعة بتجري.",
+   "from": "Exness_Holidays_Street_12221536",
+   "made": true
+  },
+  {
+   "id": "company",
+   "name": "ستايل الشركة",
+   "group": "المواعيد",
+   "note": "صفحة الشركة الحقيقية في متصفح مع هايلايتر وساعة.",
+   "from": "Exness_Holidays_Company_12221536",
+   "made": true
+  },
+  {
+   "id": "nycollage",
+   "name": "كولاج رأس السنة",
+   "group": "مناسبات",
+   "note": "كولاج ستيكرات حقيقية أسود ودهبي.",
+   "from": "Ahmed_NewYear_Santa2_12212246",
+   "made": true
+  },
+  {
+   "id": "xmas",
+   "name": "الكريسماس",
+   "group": "مناسبات",
+   "note": "نسخة الكريسماس فاتح وغامق.",
+   "from": "Holidays_Xmas_12201806",
+   "made": true
+  },
+  {
+   "id": "cq",
+   "name": "شارت الكويز",
+   "group": "شرح الاستراتيجيات",
+   "note": "«شراء ولا بيع؟» شارت بيترسم شمعة شمعة ومناطق دخول و Stop وهدف.",
+   "from": "Bear_Pennant_12201607",
+   "made": true
+  },
+  {
+   "id": "legcollage",
+   "name": "الكولاج الوثائقي",
+   "group": "قصص الأساطير",
+   "note": "خلفيات مرسومة، شخصيات قص ولزق، شرايط ورق مقطوع وكاميرا بتتحرك.",
+   "from": "Troy_Ep4_Collage_12261519",
+   "made": true
+  },
+  {
+   "id": "legcase",
+   "name": "ملف القضية (تجربة هوما)",
+   "group": "قصص الأساطير",
+   "note": "تجربة أولى للسلسلة.",
+   "from": "Homma_S1_CaseFile_12241821",
+   "made": true
+  },
+  {
+   "id": "legblocks",
+   "name": "بلوكات الألوان (تجربة هوما)",
+   "group": "قصص الأساطير",
+   "note": "تجربة أولى للسلسلة.",
+   "from": "Homma_S3_Blocks_12241821",
+   "made": true
+  },
+  {
+   "id": "execdark",
+   "name": "منصة Exness",
+   "group": "شرح المنصات",
+   "note": "لقطات المنصة الحقيقية بزوم ودواير، غامق وفاتح.",
+   "from": "Exness_Execution_Dark_12232315",
+   "made": true
+  },
+  {
+   "id": "terminal",
+   "name": "جوه المنصة (Terminal)",
+   "group": "شرح المنصات",
+   "note": "الفيديو كله جوه تطبيق تداول: تابات وماوس وإشعارات.",
+   "from": "Exness_Execution_Terminal_12232315",
+   "made": true
+  },
+  {
+   "id": "pg",
+   "name": "ورق المربعات",
+   "group": "لو كنت مكاني",
+   "note": "ورق مربعات والكاميرا بتتنقل بين العناصر.",
+   "from": "Team_Ep01_0101004231_14",
+   "made": true
+  },
+  {
+   "id": "dk",
+   "name": "مكتب المتداول",
+   "group": "لو كنت مكاني",
+   "note": "مكتب فاتح من فوق، ورق ملاحظات وكشكول ورسم ماركر.",
+   "from": "Team_Ep06_0101000853_2",
+   "made": true
+  },
+  {
+   "id": "gs",
+   "name": "جولد سبوت لايت",
+   "group": "أخرى",
+   "note": "أسود ودهبي بإضاءة سبوت. ليه نسخة فاتحة.",
+   "from": "Signals_NewMusic_12231634",
+   "made": true
+  },
+  {
+   "id": "fight3d",
+   "name": "خناقة الشارت 3D",
+   "group": "أخرى",
+   "note": "نفس الخناقة ثلاثي الأبعاد.",
+   "from": "Greed_Fight_3D_Fixed_01011524",
+   "made": true
+  },
+  {
+   "id": "elev",
+   "name": "الأسانسير 3D",
+   "group": "أخرى",
+   "note": "الفريق رفضه.",
+   "from": "Elevator_3D_12282352",
+   "made": true,
+   "tag": "اترفض"
+  }
+ ],
+ "todo": [
+  {
+   "id": "KV",
+   "name": "كينتك فولت",
+   "note": "كلام ضخم بيخبط في الشاشة ومسحات ألوان.",
+   "link": "https://abdooelmasry4-cyber.github.io/motion-studio/"
+  },
+  {
+   "id": "TM",
+   "name": "ترمينال الماركت",
+   "note": "شاشة بلومبرج: تيكر وشموع وعدادات.",
+   "link": "https://abdooelmasry4-cyber.github.io/motion-studio/"
+  },
+  {
+   "id": "HL",
+   "name": "هولوجرام AI",
+   "note": "حلقات HUD ومسح وشبكة عصبية.",
+   "link": "https://abdooelmasry4-cyber.github.io/motion-studio/"
+  },
+  {
+   "id": "GX",
+   "name": "جلاس 3D",
+   "note": "كروت زجاج وأشكال بتتحول.",
+   "link": "https://abdooelmasry4-cyber.github.io/motion-studio/"
+  },
+  {
+   "id": "BN",
+   "name": "بريكنج نيوز",
+   "note": "بلاطة حمرا و LIVE وتيكر.",
+   "link": "https://abdooelmasry4-cyber.github.io/motion-studio/"
+  },
+  {
+   "id": "SW",
+   "name": "سويس إديتوريال",
+   "note": "جريد وأرقام عملاقة وأعمدة.",
+   "link": "https://abdooelmasry4-cyber.github.io/motion-studio/"
+  },
+  {
+   "id": "GD",
+   "name": "جولد فولت",
+   "note": "مطر عملات وسبايك دهب وخزنة.",
+   "link": "https://abdooelmasry4-cyber.github.io/motion-studio/"
+  },
+  {
+   "id": "VS",
+   "name": "المواجهة",
+   "note": "شاشة مقسومة و VS وعلامة صح وغلط.",
+   "link": "https://abdooelmasry4-cyber.github.io/motion-studio/"
+  },
+  {
+   "id": "CM",
+   "name": "كوميك بانل",
+   "note": "هافتون و BAM/POW وبالونة كلام.",
+   "link": "https://abdooelmasry4-cyber.github.io/motion-studio/"
+  },
+  {
+   "id": "RX",
+   "name": "ريترو 80s",
+   "note": "جريد سينث وكروم و VHS.",
+   "link": "https://abdooelmasry4-cyber.github.io/motion-studio/"
+  },
+  {
+   "id": "NB",
+   "name": "كشكول الماركر",
+   "note": "كشكول مسطّر ودواير ماركر وتشيك ليست.",
+   "link": "https://abdooelmasry4-cyber.github.io/motion-studio/"
+  },
+  {
+   "id": "PX",
+   "name": "بيكسل جيم",
+   "note": "شريط HP وعملات و LEVEL UP.",
+   "link": "https://abdooelmasry4-cyber.github.io/motion-studio/"
+  }
+ ]
+}

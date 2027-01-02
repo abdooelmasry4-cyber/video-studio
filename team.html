@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مساحة فريق أحمد بن علي</title><meta name="robots" content="noindex"><link rel="manifest" href="team.webmanifest"><meta name="theme-color" content="#06070a"><link rel="apple-touch-icon" href="team/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="فريق أحمد">
-<link rel="stylesheet" href="team/team.css?v=10"></head><body>
+<link rel="stylesheet" href="team/team.css?v=11"></head><body>
 <div class="bg3d"><div class="orb"></div><div class="floor"></div></div>
 <header><img src="team/logo.png" alt="أحمد بن علي"><h1>مساحة الفريق<small id="who"></small></h1><span id="bell"></span>
-<div class="tabs"><button class="tab on" id="tR">🎬 للمراجعة</button><button class="tab" id="tL">📚 المكتبة</button><button class="tab" id="tP">📸 صور أحمد</button></div></header>
+<div class="tabs"><button class="tab on" id="tR">🎬 للمراجعة</button><button class="tab" id="tL">📚 المكتبة</button><button class="tab" id="tP">📸 صور أحمد</button><button class="tab" id="tS">🎨 الستايلات</button></div></header>
 <main id="m"><div class="empty">⏳ بيحمّل…</div></main>
 <div class="modal" id="mod"><button class="btn b-d x" id="modX">✕ قفل</button><div class="phone" id="ph"></div><div class="side" id="sd"></div></div>
 <div class="toast" id="toast"></div>
@@ -31,7 +31,7 @@ const rdl = n => `https://github.com/${T.REPO}/releases/download/review/${encode
 function pvOf(v){ const want = v.sha ? `${v.id}__${v.sha}.pv.mp4` : null;
   const a = want ? RVA.find(x => x.name === want) : RVA.filter(x => x.name.startsWith(v.id + '__') && x.name.endsWith('.pv.mp4')).sort((x,y) => new Date(y.created_at) - new Date(x.created_at))[0];
   return a ? a.name : null; }
-function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tL').classList.toggle('on', TAB==='L'); $('tP').classList.toggle('on', TAB==='P'); TAB==='R' ? drawR() : TAB==='L' ? drawL() : drawP(); tilt(); }
+function draw(){ $('tR').classList.toggle('on', TAB==='R'); $('tL').classList.toggle('on', TAB==='L'); $('tP').classList.toggle('on', TAB==='P'); $('tS').classList.toggle('on', TAB==='S'); TAB==='R' ? drawR() : TAB==='L' ? drawL() : TAB==='S' ? drawS() : drawP(); tilt(); }
 function tilt(){ if (matchMedia('(hover:none)').matches) return;
   document.querySelectorAll('.card,.folder').forEach(c => { c.onmousemove = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
     c.style.transform = `rotateY(${x * 10}deg) rotateX(${-y * 8}deg) translateZ(6px)`; }; c.onmouseleave = () => c.style.transform = ''; }); }
@@ -174,6 +174,18 @@ function drawL(){
       <a class="btn b-y" href="${dl(x.a.name)}" download>⬇ تحميل</a></div></div>`).join('') + '</div>';
   $('bk').onclick = () => { FOLDER = null; draw(); };
   m.querySelectorAll('[data-v]').forEach(p => p.onclick = () => openVid(p.dataset.v, p.dataset.t));
+}
+let STY = null; $('tS').onclick = () => { TAB='S'; draw(); };
+function drawS(){ const m = $('m');
+  if (!STY) { m.innerHTML = '<div class="empty">⏳ بيحمّل الستايلات…</div>'; fetch('team/styles.json?2').then(r => r.json()).then(j => { STY = j; if (TAB==='S') draw(); }).catch(() => { m.innerHTML = '<div class="empty">مش قادر أحمّل الستايلات، جرّب تاني</div>'; }); return; }
+  const G = {}; STY.made.forEach(x => (G[x.group] = G[x.group] || []).push(x));
+  let h = '<p class="sthint">دوس على أي ستايل تشوف عينة 10 ثواني من فيديو اتعمل بيه. ولما تطلب فيديو اكتب اسم الستايل.</p>';
+  for (const g in G) h += '<h2 class="sth">' + g + '</h2><div class="grid sty">' + G[g].map(x => '<div class="card stc" data-s="' + x.id + '"><div class="stv"><img loading="lazy" src="styles/' + x.id + '.jpg" alt=""><span class="stplay">▶</span>' + (x.tag ? '<span class="sttag">' + x.tag + '</span>' : '') + '</div><div class="bd"><h3>' + x.name + '</h3><p class="stn">' + x.note + '</p></div></div>').join('') + '</div>';
+  h += '<h2 class="sth">ستايلات لسه ما اتعملش بيها فيديو</h2><div class="grid sty">' + STY.todo.map(x => '<a class="card stc todo" href="' + x.link + '" target="_blank" rel="noopener"><div class="bd"><h3>' + x.name + ' <small>' + x.id + '</small></h3><p class="stn">' + x.note + '</p><p class="stl">شوف شكله في مكتبة الستايلات ↗</p></div></a>').join('') + '</div>';
+  m.innerHTML = h;
+  m.querySelectorAll('.stc[data-s]').forEach(c => c.onclick = () => { const b = c.querySelector('.stv'), old = b.querySelector('video');
+    m.querySelectorAll('.stv video').forEach(v => { v.pause(); v.remove(); }); m.querySelectorAll('.stv.on').forEach(x => x.classList.remove('on'));
+    if (old) return; const v = document.createElement('video'); v.src = 'styles/' + c.dataset.s + '.mp4'; v.playsInline = true; v.loop = true; v.controls = false; b.appendChild(v); b.classList.add('on'); v.play().catch(() => { v.muted = true; v.play(); }); });
 }
 $('tP').onclick = () => { TAB='P'; draw(); }; function drawP(){
   const m = $('m'), my = (STATE.requests || []).slice().reverse().slice(0, 8);
