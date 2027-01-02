@@ -624,5 +624,15 @@
   "group": "TIW",
   "theme": "light",
   "draft": true
+ },
+ {
+  "id": "Trump_Iran_Timing_News_01021210",
+  "sha": "34b89d95",
+  "title": "ليه ترامب ضرب إيران قبل الكونجرس الجديد بيومين؟ — ستايل الأخبار",
+  "series": "الأخبار",
+  "file": "review/Trump_Iran_Timing_News_01021210.html",
+  "cover": "review/Trump_Iran_Timing_News_01021210.jpg",
+  "date": "2027-01-02T12:10+02:00",
+  "draft": true
  }
 ]
