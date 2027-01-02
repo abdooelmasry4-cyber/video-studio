@@ -44,6 +44,7 @@ const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const fmt=s=>esc(s.split(NL.trim()).map(x=>x.trim()).join('\n')).replace(/https?:\/\/[^\s<]+/g,u=>'<a href="'+u+'" target="_blank" rel="noopener">'+(u.includes('team.html')?'▶ افتح الفيديو':u.length>46?u.slice(0,44)+'…':u)+'</a>');
 const hm=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})};
 function draw(L){
+  window.__L=L;
   const atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<80;
   pend=pend.filter(p=>!L.some(x=>x.name===me&&x.text===p));
   let h=L.map(x=>{const c=x.name==='Claude';return '<div class="m '+(c?'cl':'me')+'"><small>'+(c?'Claude':esc(x.name))+' · '+hm(x.time)+'</small>'+fmt(x.text)+'</div>'}).join('');
