@@ -654,5 +654,15 @@
   "cover": null,
   "date": "2027-01-02T12:18+02:00",
   "draft": true
+ },
+ {
+  "id": "Studio3D_Sample_Hologram_01021219",
+  "sha": "41b33db6",
+  "title": "عينة استوديو 3D — هولوجرام",
+  "series": "أخرى",
+  "file": "review/Studio3D_Sample_Hologram_01021219.html",
+  "cover": null,
+  "date": "2027-01-02T12:19+02:00",
+  "draft": true
  }
 ]
