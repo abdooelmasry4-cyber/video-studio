@@ -56,7 +56,7 @@ function openUp(f){ TAB = 'U'; if (!$('upF')) $('up').innerHTML = `<iframe id="u
 function draw(){ $('up').style.display = TAB==='U' ? 'block' : 'none'; $('m').style.display = TAB==='U' ? 'none' : ''; $('tU').classList.toggle('on', TAB==='U'); $('tR').classList.toggle('on', TAB==='R'); $('tM').classList.toggle('on', TAB==='M'); $('tA').classList.toggle('on', TAB==='A'); $('tL').classList.toggle('on', TAB==='L'); $('tQ').classList.toggle('on', TAB==='Q'); $('tP').classList.toggle('on', TAB==='P'); badge(); TAB==='U' ? 0 : TAB==='R' ? drawR() : TAB==='M' ? drawM() : TAB==='P' ? drawP() : TAB==='A' ? drawA() : TAB==='L' ? drawL() : drawQ(); }
 let LOOKS = []; fetch('team/looks.json?' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(j => { LOOKS = j; if (TAB==='Q' || TAB==='P') draw(); }).catch(() => {});
 const REQ = () => (STATE.requests || []).slice().reverse();
-function badge(){ const op = (STATE.feedback || []).filter(x => x.type==='edit' && x.status!=='done' && !(STATE.hidden||{})[x.id] && !REV.some(v => v.id === x.id && rendered(v, ASSETS))).length; $('rn').style.display = op ? 'inline' : 'none'; $('rn').textContent = op;
+function badge(){ const op = (STATE.feedback || []).filter(x => x.id!=='chat' && x.type==='edit' && x.status!=='done' && !(STATE.hidden||{})[x.id] && !REV.some(v => v.id === x.id && rendered(v, ASSETS))).length; $('rn').style.display = op ? 'inline' : 'none'; $('rn').textContent = op;
   const seen = +(st.get('req_seen') || 0), n = REQ().filter(r => new Date(r.time) > seen).length; $('qn').style.display = n ? 'inline' : 'none'; $('qn').textContent = n; }
 // فيديوهات عبده الخاصة: قايمة منفصلة (mine/list.json) صفحة الفريق ما بتقراهاش خالص، والـ MP4 بيترندر لوحده بعد الرفع (mine.yml)
 let MTIMER = null;
