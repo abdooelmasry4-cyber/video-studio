@@ -603,12 +603,14 @@
  },
  {
   "id": "Trump_Iran_Timing_WarRoom_01021159",
-  "sha": "91c3fffd",
+  "sha": "d130e8a1",
   "title": "ليه ترامب ضرب إيران قبل الكونجرس الجديد بيومين؟ — غرفة العمليات نيون",
   "series": "الأخبار",
   "file": "review/Trump_Iran_Timing_WarRoom_01021159.html",
   "cover": "review/Trump_Iran_Timing_WarRoom_01021159.jpg",
-  "date": "2027-01-02T11:59+02:00",
-  "draft": true
+  "date": "2027-01-02T12:10+02:00",
+  "draft": true,
+  "group": "TIW",
+  "theme": "dark"
  }
 ]
