@@ -82,7 +82,7 @@ for (const file of files) {
   const started = Date.now();
   const html = fs.readFileSync(file, 'utf8');
   const side = (() => { try { return JSON.parse(fs.readFileSync(file.replace(/\.html$/, '.json'), 'utf8')); } catch { return {}; } })();
-  const ours = /id="reel"/.test(html) && /function\s+render\s*\(/.test(html);
+  const ours = /id="reel"/.test(html) && /function\s+render\s*\(|window\.render\s*=/.test(html);
   const FPS = Number(side.fps) || Number(fpsArg);
   // our pages declare their own frame: a landscape .reel (e.g. 720x405) renders 1920x1080, a square one 1080x1080
   const reelCss = (html.match(/\.reel\s*\{[^}]*\}/) || [''])[0];
